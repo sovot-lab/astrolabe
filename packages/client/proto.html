@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' ws://127.0.0.1:* ws://localhost:*; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg transform='scale(.09375)'%3E%3Ccircle cx='128' cy='128' r='126' fill='%230b0d11'/%3E%3Ccircle cx='128' cy='128' r='116' fill='%23f3bc62'/%3E%3Ccircle cx='128' cy='128' r='92' fill='%230b0d11'/%3E%3Cpath d='M128 48 L190 176 H157 L128 96 L99 176 H66 Z' fill='%23eaedf3'/%3E%3Cpath d='M56 156 Q126 139 174 121 Q136 166 56 156 Z' fill='%23f3bc62'/%3E%3Cpath d='M180 70 L200 90 L180 110 L160 90 Z' fill='%2362d6ce'/%3E%3C/g%3E%3C/svg%3E" />
+    <title>Astrolabe Studio</title>
+  </head>
+  <body>
+    <div id="proto-app"></div>
+    <script type="module" src="/src/studio/main.ts"></script>
+  </body>
+</html>

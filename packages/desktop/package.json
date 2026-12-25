@@ -1,0 +1,16 @@
+{
+  "name": "@astrolabe/desktop",
+  "productName": "Astrolabe",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "Astrolabe desktop app: the Electron shell around the Astrolabe client.",
+  "author": "Astrolabe",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "45.2.3"
+  }
+}

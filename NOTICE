@@ -1,0 +1,8 @@
+Required Notice: Copyright 2026 sovot-lab (Astrolabe)
+
+Astrolabe (including the dfu-runtime companion mod) is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-only).
+See LICENSE for the full terms.
+
+Third-party npm dependencies remain under their own respective licenses. The
+desktop and web UI uses the host operating system's built-in sans-serif and
+monospace fonts rather than bundling third-party font binaries.

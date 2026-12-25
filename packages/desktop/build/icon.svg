@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="brass" x1="0" y1="0" x2=".74" y2="1">
+      <stop offset="0" stop-color="#fff0ba"/>
+      <stop offset=".27" stop-color="#ffd484"/>
+      <stop offset=".54" stop-color="#e6a94c"/>
+      <stop offset=".78" stop-color="#b67529"/>
+      <stop offset="1" stop-color="#f3bc62"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2=".55" y2="1">
+      <stop offset="0" stop-color="#fff5d5"/>
+      <stop offset=".44" stop-color="#ffdb8c"/>
+      <stop offset=".76" stop-color="#a56524"/>
+      <stop offset="1" stop-color="#70451e"/>
+    </linearGradient>
+    <linearGradient id="lip" x1="0" y1="0" x2=".55" y2="1">
+      <stop offset="0" stop-color="#78461c"/>
+      <stop offset=".55" stop-color="#b47530"/>
+      <stop offset="1" stop-color="#ffe4a5"/>
+    </linearGradient>
+    <radialGradient id="sky" cx=".37" cy=".29" r=".74">
+      <stop offset="0" stop-color="#263345"/>
+      <stop offset=".52" stop-color="#151922"/>
+      <stop offset="1" stop-color="#0b0d11"/>
+    </radialGradient>
+    <linearGradient id="ink" x1="0" y1="0" x2=".3" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".57" stop-color="#eaedf3"/>
+      <stop offset="1" stop-color="#a7bdcf"/>
+    </linearGradient>
+  </defs>
+
+  <g class="detail">
+    <!-- Instrument silhouette and integral suspension -->
+    <circle cx="128" cy="142" r="112" fill="#0b0d11"/>
+    <path d="M74 46 C87 38 109 38 109 22 C109 11 117 3 128 3 C139 3 147 11 147 22 C147 38 169 38 182 46 L128 68 Z" fill="#0b0d11"/>
+    <path d="M77 47 C92 39 112 40 112 22 C112 13 119 6 128 6 C137 6 144 13 144 22 C144 40 164 39 179 47 L128 68 Z" fill="url(#brass)"/>
+    <circle cx="128" cy="22" r="9.5" fill="url(#lip)"/>
+    <circle cx="128" cy="22" r="7.5" fill="#0b0d11"/>
+
+    <!-- Polished outer edge, brass limb, and recessed face -->
+    <circle cx="128" cy="142" r="109" fill="url(#edge)"/>
+    <circle cx="128" cy="142" r="106" fill="url(#brass)"/>
+    <circle cx="128" cy="142" r="91" fill="url(#lip)"/>
+    <circle cx="128" cy="142" r="87" fill="url(#sky)"/>
+
+    <!-- Cardinal engravings -->
+    <g fill="#392310" opacity=".85">
+      <path d="M128 36 L134 43 L128 50 L122 43 Z M128 234 L134 241 L128 248 L122 241 Z M22 142 L29 136 L36 142 L29 148 Z M220 142 L227 136 L234 142 L227 148 Z"/>
+    </g>
+
+    <!-- Graduated scale -->
+    <g fill="none" stroke="#553311" opacity=".85">
+      <path d="M128 39 V44 M128 245 V240 M25 142 H30 M231 142 H226" stroke-width="1.8" transform="rotate(10 128 142)"/>
+      <path d="M128 39 V44 M128 245 V240 M25 142 H30 M231 142 H226" stroke-width="1.8" transform="rotate(20 128 142)"/>
+      <path d="M128 39 V48 M128 245 V236 M25 142 H34 M231 142 H222" stroke-width="3.5" transform="rotate(30 128 142)"/>
+      <path d="M128 39 V44 M128 245 V240 M25 142 H30 M231 142 H226" stroke-width="1.8" transform="rotate(40 128 142)"/>
+      <path d="M128 39 V44 M128 245 V240 M25 142 H30 M231 142 H226" stroke-width="1.8" transform="rotate(50 128 142)"/>
+      <path d="M128 39 V48 M128 245 V236 M25 142 H34 M231 142 H222" stroke-width="3.5" transform="rotate(60 128 142)"/>
+      <path d="M128 39 V44 M128 245 V240 M25 142 H30 M231 142 H226" stroke-width="1.8" transform="rotate(70 128 142)"/>
+      <path d="M128 39 V44 M128 245 V240 M25 142 H30 M231 142 H226" stroke-width="1.8" transform="rotate(80 128 142)"/>
+    </g>
+
+    <!-- Celestial orbit -->
+    <circle cx="128" cy="142" r="63.25" fill="none" stroke="#e6a94c" stroke-width="2" opacity=".36"/>
+
+    <!-- Faceted pearl A -->
+    <path d="M128 69 L185 191 H154 L128 120 L102 191 H71 Z" fill="url(#ink)"/>
+    <path d="M128 69 L128 120 L102 191 H86 Z" fill="#91aabb"/>
+    <path d="M128 69 L185 191 H170 Z" fill="#ffffff"/>
+
+    <!-- Rising brass crossbar -->
+    <path d="M54 165 Q122 151 168 127 Q142 164 54 165 Z" fill="url(#brass)" stroke="#0b0d11" stroke-width="8" stroke-linejoin="round" paint-order="stroke fill"/>
+    <path d="M54 165 Q122 151 168 127 Q126 155 54 165 Z" fill="#ffd484"/>
+
+    <!-- Celestial star -->
+    <path d="M180 85 Q183 102 198 106 Q183 110 180 127 Q177 110 162 106 Q177 102 180 85 Z" fill="#62d6ce" stroke="#0b0d11" stroke-width="7" stroke-linejoin="round" paint-order="stroke fill"/>
+  </g>
+
+  <!-- Dedicated optical drawing for 32 px and below -->
+  <g class="small" style="display:none">
+    <circle cx="128" cy="128" r="126" fill="#0b0d11"/>
+    <circle cx="128" cy="128" r="116" fill="#f3bc62"/>
+    <circle cx="128" cy="128" r="92" fill="#0b0d11"/>
+    <path d="M128 48 L190 176 H157 L128 96 L99 176 H66 Z" fill="#eaedf3"/>
+    <path d="M56 156 Q126 139 174 121 Q136 166 56 156 Z" fill="#f3bc62"/>
+    <path d="M180 70 L200 90 L180 110 L160 90 Z" fill="#62d6ce"/>
+  </g>
+</svg>

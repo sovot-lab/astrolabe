@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "paths": {
+      "@astrolabe/core": ["../core/src/index.ts"],
+      "@astrolabe/spatial": ["../spatial/src/index.ts"]
+    }
+  },
+  "include": ["src/**/*.ts", "tests/**/*.ts"],
+  "references": [
+    { "path": "../core" },
+    { "path": "../spatial" }
+  ]
+}

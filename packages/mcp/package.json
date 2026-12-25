@@ -1,0 +1,25 @@
+{
+  "name": "@astrolabe/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "bin": {
+    "astrolabe-mcp": "./dist/cli.js"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "node scripts/build-cli.mjs"
+  },
+  "dependencies": {
+    "@astrolabe/core": "*",
+    "@astrolabe/spatial": "*",
+    "@astrolabe/simulation": "*",
+    "@astrolabe/targets": "*",
+    "ws": "^8.18.0"
+  }
+}

@@ -1,0 +1,101 @@
+name: Windows Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+    env:
+      ASTROLABE_DISABLE_AUTODETECT: '1'
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Install Playwright Chromium
+        run: npx playwright install chromium
+
+      - name: Check rendered icons
+        run: npm run icon:check
+
+      - name: Build packages
+        run: npm run build
+
+      - name: Run test suite
+        run: npm test
+
+      - name: Package Windows installer
+        run: npm run dist:win
+
+      - name: Generate SHA-256 checksums
+        shell: pwsh
+        run: |
+          $lines = @()
+          foreach ($item in Get-ChildItem -Path 'dist-installers' -Filter 'Astrolabe-Setup-*.exe' | Sort-Object Name) {
+            $hash = (Get-FileHash -Path $item.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            $lines += "$hash  $($item.Name)"
+          }
+          $exePath = 'dist-installers/win-unpacked/Astrolabe.exe'
+          if (Test-Path $exePath) {
+            $hash = (Get-FileHash -Path $exePath -Algorithm SHA256).Hash.ToLowerInvariant()
+            $lines += "$hash  win-unpacked/Astrolabe.exe"
+          }
+          [System.IO.File]::WriteAllText(
+            (Join-Path (Resolve-Path 'dist-installers') 'SHA256SUMS.txt'),
+            (($lines -join "`n") + "`n"),
+            (New-Object System.Text.UTF8Encoding($false))
+          )
+
+      - name: Upload unsigned Windows artifacts
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: astrolabe-windows-unsigned
+          if-no-files-found: error
+          retention-days: 30
+          path: |
+            dist-installers/Astrolabe-Setup-*.exe
+            dist-installers/win-unpacked/Astrolabe.exe
+            dist-installers/SHA256SUMS.txt
+
+  sign-windows:
+    needs: build-windows
+    if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Submit signing request to SignPath
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: astrolabe
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: windows-installer
+          github-artifact-id: ${{ needs.build-windows.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed-artifacts
+
+      - name: Upload signed Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: astrolabe-windows-signed
+          if-no-files-found: error
+          retention-days: 30
+          path: signed-artifacts

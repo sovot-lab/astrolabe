@@ -1,0 +1,42 @@
+{
+  "name": "astrolabe",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "Astrolabe: a standalone 3D dungeon and scenario studio for Daggerfall engines",
+  "workspaces": [
+    "packages/core",
+    "packages/spatial",
+    "packages/simulation",
+    "packages/targets",
+    "packages/mcp",
+    "packages/client",
+    "packages/desktop"
+  ],
+  "scripts": {
+    "typecheck": "tsc -b packages/core packages/spatial packages/simulation packages/targets packages/mcp packages/client packages/desktop",
+    "test": "vitest run",
+    "build:client": "npm --workspace=@astrolabe/client run build",
+    "build:mcp": "npm --workspace=@astrolabe/mcp run build",
+    "build": "npm run typecheck && npm run build:client && npm run build:mcp",
+    "icon": "node scripts/render-icon.mjs",
+    "icon:check": "node scripts/render-icon.mjs --check",
+    "start": "npm run build:client && electron packages/desktop",
+    "dev:browser": "npm --workspace=@astrolabe/client run dev",
+    "smoke:studio": "npm run build:client && vite-node -c vitest.config.ts scripts/smoke-studio-desktop.mjs",
+    "smoke:gauntlet": "vite-node -c vitest.config.ts scripts/smoke-launch-gauntlet.mjs",
+    "mcp:v2": "npm run build:mcp && node packages/mcp/dist/cli.js",
+    "dist:win": "npm run build && electron-builder --projectDir packages/desktop --config electron-builder.config.cjs --win"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/ws": "^8.5.13",
+    "electron-builder": "26.18.0",
+    "happy-dom": "20.14.6",
+    "playwright": "1.65.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.3",
+    "vitest": "^2.1.8",
+    "ws": "^8.18.0"
+  }
+}

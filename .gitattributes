@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.astrolabe binary
+*.bin binary
+*.bsa binary
+*.exe binary
+*.blockmap binary

@@ -1,0 +1,19 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "paths": {
+      "@astrolabe/core": ["../core/src/index.ts"],
+      "@astrolabe/spatial": ["../spatial/src/index.ts"],
+      "@astrolabe/simulation": ["../simulation/src/index.ts"],
+      "@astrolabe/targets": ["../targets/src/index.ts"]
+    }
+  },
+  "include": ["src/**/*.ts", "tests/**/*.ts"],
+  "references": [
+    { "path": "../core" },
+    { "path": "../spatial" },
+    { "path": "../simulation" },
+    { "path": "../targets" }
+  ]
+}

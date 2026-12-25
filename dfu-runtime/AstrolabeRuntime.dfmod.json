@@ -1,0 +1,20 @@
+{
+  "ModTitle": "AstrolabeRuntime",
+  "ModVersion": "1.0.0",
+  "ModAuthor": "Astrolabe",
+  "ContactInfo": "",
+  "DFUnity_Version": "1.1.1",
+  "ModDescription": "Static, auditable companion mod that interprets inert AstrolabeScripts JSON sidecars for Daggerfall Unity.",
+  "GUID": "6a8f4c12-3b7e-4d9a-9f51-2c8e0b7d4a19",
+  "Files": [
+    "Assets/Game/Mods/AstrolabeRuntime/Scripts/AstrolabeManifestModels.cs",
+    "Assets/Game/Mods/AstrolabeRuntime/Scripts/AstrolabeSaveData.cs",
+    "Assets/Game/Mods/AstrolabeRuntime/Scripts/AstrolabePatrolController.cs",
+    "Assets/Game/Mods/AstrolabeRuntime/Scripts/AstrolabeScriptRunner.cs",
+    "Assets/Game/Mods/AstrolabeRuntime/Scripts/AstrolabeRuntimeMod.cs",
+    "Assets/Game/Mods/AstrolabeRuntime/Scripts/AstrolabeEncounters.cs",
+    "Assets/Game/Mods/AstrolabeRuntime/Scripts/AstrolabeInteraction.cs",
+    "Assets/Game/Mods/AstrolabeRuntime/Scripts/AstrolabeZones.cs",
+    "Assets/Game/Mods/AstrolabeRuntime/Scripts/AstrolabeQuest.cs"
+  ]
+}
