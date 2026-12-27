@@ -185,6 +185,8 @@ export function renderViewportFrame(ctx: FrameRenderContext): FrameRenderOutput 
       : ctx.stageEnv;
   const atmo = computeAtmosphereVisuals(effectiveEnv);
   let zoneFogBlendWeight = 0;
+  let zoneAmbMult = 1;
+  let zoneSunMult = 1;
   if (ctx.walkMode) {
     const zoneState = evaluateAmbientZones(ctx.stageEnv?.atmosphere.ambientZones ?? [], cam.eye);
     const fo = zoneState.fogOverride;
@@ -203,6 +205,12 @@ export function renderViewportFrame(ctx: FrameRenderContext): FrameRenderOutput 
         ];
         atmo.fogDensity = atmo.fogDensity + (targetDensity - atmo.fogDensity) * w;
       }
+    }
+    const lo = zoneState.lightOverride;
+    const lw = Math.max(0, Math.min(1, zoneState.lightWeight ?? 0));
+    if (lo && lw > 0) {
+      zoneAmbMult = 1 + (lo.ambientScale - 1) * lw;
+      zoneSunMult = 1 + (lo.sunScale - 1) * lw;
     }
   }
 
@@ -269,8 +277,12 @@ export function renderViewportFrame(ctx: FrameRenderContext): FrameRenderOutput 
     doc,
     refPos,
     readability.lightingMode,
-    ctx.walkMode && readability.lightingMode === 'torchlight'
-      ? { timeSec: ctx.torchTimeSec ?? 0, reducedMotion: Boolean(readability.reducedMotion) }
+    ctx.walkMode && (readability.lightingMode === 'torchlight' || zoneAmbMult < 0.6)
+      ? {
+          timeSec: ctx.torchTimeSec ?? 0,
+          reducedMotion: Boolean(readability.reducedMotion),
+          ...(zoneAmbMult < 0.6 ? { boostIntensity: 1.35 } : {}),
+        }
       : undefined,
   );
 
@@ -296,6 +308,8 @@ export function renderViewportFrame(ctx: FrameRenderContext): FrameRenderOutput 
   gl.uniform4fv(u.uPointLightsCol, ptLights.colArr);
   gl.uniform1f(u.uFocusY, focusY);
   gl.uniform1f(u.uOrbitFocus, orbitFocus);
+  gl.uniform1f(u.uZoneAmbMult, zoneAmbMult);
+  gl.uniform1f(u.uZoneSunMult, zoneSunMult);
 
   const opaqueStatic: StaticGpuChunk[] = [];
   const transStatic: StaticGpuChunk[] = [];
@@ -418,6 +432,8 @@ export function renderViewportFrame(ctx: FrameRenderContext): FrameRenderOutput 
     gl.uniform4fv(bLoc.uPointLightsCol, ptLights.colArr);
     gl.uniform1f(bLoc.uFocusY, focusY);
     gl.uniform1f(bLoc.uOrbitFocus, orbitFocus);
+    gl.uniform1f(bLoc.uZoneAmbMult, zoneAmbMult);
+    gl.uniform1f(bLoc.uZoneSunMult, zoneSunMult);
 
     const patrol = ctx.patrolPreview ? ctx.patrolPreviewOffsets : undefined;
     // Sprites take the same offsets as dynamic meshes: the action preview wins over the patrol preview.

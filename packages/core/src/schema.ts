@@ -125,11 +125,32 @@ export interface LightComponent {
   unknown2?: number;
 }
 
+export interface NpcShopItem {
+  id: string;
+  name: string;
+  priceGold: number;
+  itemSpec: ItemRequirementSpec;
+  stockCount?: number;
+  description?: string;
+}
+
+export interface NpcShopProfile {
+  shopName: string;
+  unlockKeyId?: string;
+  unlockBeatId?: string;
+  lockedMessage?: string;
+  stock: NpcShopItem[];
+}
+
 export interface NpcDialogueChoice {
   label: string;
-  whenKeyId?: string; whenBeatId?: string; whenItem?: ItemRequirementSpec;
+  whenKeyId?: string; whenBeatId?: string; unlessBeatId?: string;
+  whenItem?: ItemRequirementSpec; whenItems?: ItemRequirementSpec[];
   grantKeyId?: string; completeBeatId?: string;
-  takeItem?: ItemRequirementSpec; grantItem?: ItemRequirementSpec;
+  grantGold?: number; takeGold?: number; openShop?: boolean;
+  takeItem?: ItemRequirementSpec; takeItems?: ItemRequirementSpec[];
+  grantItem?: ItemRequirementSpec;
+  spawnNodeId?: string;
   nextNodeId?: string;
 }
 
@@ -157,6 +178,7 @@ export interface FlatComponent {
       lines: string[];
     }>;
     dialogueNodes?: NpcDialogueNode[];
+    shopProfile?: NpcShopProfile;
   };
 }
 
@@ -279,7 +301,9 @@ export interface EncounterComponent {
   damageMin?: number;
   damageMax?: number;
   speed?: number;
-  behavior?: 'guard' | 'patrol' | 'ambush' | 'boss';
+  behavior?: 'guard' | 'patrol' | 'ambush' | 'boss' | 'rush';
+  aggroRadius?: number;
+  dropsGold?: number;
   dropsKeyId?: string;
   patrolPathId?: string;
   customTags?: string[];
@@ -292,6 +316,8 @@ export interface LootComponent {
   lockLevel?: number;
   keyId?: string;
   grantsKeyId?: string;
+  grantsItem?: ItemRequirementSpec;
+  grantsGold?: number;
 }
 
 export interface ScenarioBeatComponent {
@@ -302,6 +328,8 @@ export interface ScenarioBeatComponent {
   text: string;
   requiredKeyId?: string;
   targetNodeId?: string;
+  questId?: string;
+  questTitle?: string;
 }
 
 export interface WaypointPathComponent {

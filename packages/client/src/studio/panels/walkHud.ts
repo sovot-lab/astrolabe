@@ -2,7 +2,7 @@ import { el } from '../app/dom.ts';
 import { pressOpen } from '../app/pressHold.ts';
 import type { WalkHudSnapshot } from '../walkPlaytest.ts';
 import type { StudioPanelHost } from './types.ts';
-import { hideWalkOverlays, renderWalkDamageVignette, renderWalkDialogueOverlay, renderWalkJournalPanel } from './walkDialogueOverlay.ts';
+import { hideWalkOverlays, renderWalkDamageVignette, renderWalkDialogueOverlay, renderWalkJournalPanel, renderWalkShopOverlay } from './walkDialogueOverlay.ts';
 
 let lastWalkHudSig = '';
 
@@ -57,12 +57,16 @@ export function renderWalkHud(
   const dlgSig = snap.activeDialogue
     ? `${snap.activeDialogue.npcNodeId}:${snap.activeDialogue.nodeId}:${snap.activeDialogue.choices.map((c) => `${c.available ? 1 : 0}`).join('')}`
     : '';
+  const shopSig = snap.activeShop
+    ? `${snap.activeShop.npcNodeId}:${snap.activeShop.unlocked ? 1 : 0}:${snap.activeShop.playerGold}:${snap.activeShop.items.map((i) => `${i.id}=${i.remainingStock ?? '*'}:${i.canBuy ? 1 : 0}`).join(',')}`
+    : '';
   const jrnSig = snap.questJournal
     ? `${snap.questJournal.completedCount}/${snap.questJournal.totalCount}:${snap.questJournal.activeObjective?.nodeId ?? ''}`
     : '';
   const damageFlashBucket = Math.round((snap.damageFlash ?? 0) * 10);
+  const invSig = (snap.inventory ?? []).map((it) => `${it.itemId ?? it.name}x${it.count}`).join(',');
   // Volume and mute stay out: the slider updates them in place, and a rebuild would drop the drag.
-  const sig = `${walking}|${lightMode}|${journalOpen ? 1 : 0}|${dlgSig}|${jrnSig}|${damageFlashBucket}|${snap.promptLocked ? 1 : 0}|${snap.promptUnlockable ? 1 : 0}|${snap.flyMode}|${snap.pointerLocked}|${playerHp}/${playerMaxHp}|${combatantSig}|${canAttack}|${liquidSig}|${zoneSig}|${snap.keys.join(',')}|${snap.completedBeats.join(',')}|${snap.killedCount}|${snap.canSimulateKill}|${snap.canSimulateTrigger}|${snap.prompt ?? ''}|${snap.message ?? ''}`;
+  const sig = `${walking}|${lightMode}|${journalOpen ? 1 : 0}|${dlgSig}|${shopSig}|${jrnSig}|${invSig}|${damageFlashBucket}|${snap.promptLocked ? 1 : 0}|${snap.promptUnlockable ? 1 : 0}|${snap.flyMode}|${snap.pointerLocked}|${playerHp}/${playerMaxHp}|${snap.playerGold ?? 0}|${combatantSig}|${canAttack}|${liquidSig}|${zoneSig}|${snap.keys.join(',')}|${snap.completedBeats.join(',')}|${snap.killedCount}|${snap.canSimulateKill}|${snap.canSimulateTrigger}|${snap.prompt ?? ''}|${snap.message ?? ''}`;
   if (!force && (sig === lastWalkHudSig || pressOpen(walkHudEl.ownerDocument))) return;
   lastWalkHudSig = sig;
   walkHudEl.replaceChildren();
@@ -202,7 +206,7 @@ export function renderWalkHud(
     promptEl.replaceChildren();
     if (promptText) promptEl.appendChild(el('span', promptCls, promptText));
     if (snap.message) promptEl.appendChild(el('span', 'walk-hud-msg', snap.message));
-    promptEl.hidden = Boolean(snap.activeDialogue) || (!snap.prompt && !snap.message);
+    promptEl.hidden = Boolean(snap.activeDialogue || snap.activeShop) || (!snap.prompt && !snap.message);
   }
   const refreshHud = () => renderWalkHud(host, walkHudEl, debugCardEl, crosshairEl, true);
   if (snap.questJournal && snap.questJournal.totalCount > 0) {
@@ -220,6 +224,17 @@ export function renderWalkHud(
     };
     subRow.appendChild(objBtn);
   }
+  if ((snap.playerGold ?? 0) > 0 || snap.activeShop) {
+    const goldChip = el('span', 'walk-hud-chip', `Gold: ${snap.playerGold ?? 0}g`);
+    goldChip.id = 'walk-player-gold';
+    subRow.appendChild(goldChip);
+  }
+  if (snap.inventory && snap.inventory.length > 0) {
+    const bagText = snap.inventory.map((it) => (it.count > 1 ? `${it.name} x${it.count}` : it.name)).join(', ');
+    const invChip = el('span', 'walk-hud-chip', `Bag: ${bagText}`);
+    invChip.id = 'walk-player-inventory';
+    subRow.appendChild(invChip);
+  }
   if (snap.keys.length > 0) subRow.appendChild(el('span', 'walk-hud-chip', `Keys: ${snap.keys.join(', ')}`));
   if (snap.completedBeats.length > 0) subRow.appendChild(el('span', 'walk-hud-chip', `Beats: ${snap.completedBeats.length}`));
   if (snap.killedCount > 0) subRow.appendChild(el('span', 'walk-hud-chip', `Killed: ${snap.killedCount}`));
@@ -230,6 +245,7 @@ export function renderWalkHud(
   walkHudEl.appendChild(subRow);
   renderWalkDamageVignette(host, walkHudEl, snap);
   renderWalkDialogueOverlay(host, walkHudEl, snap, refreshHud);
+  renderWalkShopOverlay(host, walkHudEl, snap, refreshHud);
   renderWalkJournalPanel(host, walkHudEl, snap, refreshHud);
 
   if (debugCardEl) {

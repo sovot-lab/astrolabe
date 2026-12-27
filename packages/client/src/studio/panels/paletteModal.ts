@@ -1,6 +1,8 @@
-import { canonicalJson, listAllNodes } from '@astrolabe/core';
+import { listAllNodes } from '@astrolabe/core';
 import { captureFocus } from '../app/focusKeeper.ts';
 import { syncFocusTrap } from '../app/focusTrap.ts';
+import { el } from '../app/dom.ts';
+import { createIconButton } from './icons.ts';
 import type { StudioPanelHost } from './types.ts';
 
 export function renderPaletteModal(host: StudioPanelHost, paletteEl: HTMLElement): void {
@@ -16,11 +18,24 @@ export function renderPaletteModal(host: StudioPanelHost, paletteEl: HTMLElement
   paletteEl.replaceChildren();
   const box = document.createElement('div');
   box.className = 'palette-box';
+  const head = el('div', 'palette-head');
+  head.appendChild(el('span', 'drawer-head-title', 'Command Palette'));
+  const closeBtn = createIconButton('x', {
+    id: 'palette-close-btn',
+    title: 'Close Command Palette',
+    className: 'icon-btn sm',
+    iconSize: 14,
+  });
+  closeBtn.onclick = () => {
+    host.paletteOpen = false;
+    host.syncUi();
+  };
+  head.appendChild(closeBtn);
   const input = document.createElement('input');
   input.id = 'palette-search-input';
-  input.placeholder = 'Jump to node or run command (type and click)...';
+  input.placeholder = 'Search commands or nodes...';
   input.value = query;
-  box.appendChild(input);
+  box.append(head, input);
 
   const list = document.createElement('div');
   list.className = 'palette-results';
@@ -31,7 +46,7 @@ export function renderPaletteModal(host: StudioPanelHost, paletteEl: HTMLElement
   const quickCommands: Array<{ id: string; label: string; run: () => void }> = [
     {
       id: 'cmd-light-torch',
-      label: 'Command: Lighting -> Torchlight Preview',
+      label: 'Lighting: Torchlight Preview',
       run: () => {
         host.session.setReadability({ lightingMode: 'torchlight' });
         host.renderer.render(host.store.activeDoc, host.compileResult);
@@ -39,7 +54,7 @@ export function renderPaletteModal(host: StudioPanelHost, paletteEl: HTMLElement
     },
     {
       id: 'cmd-light-fullbright',
-      label: 'Command: Lighting -> Fullbright Inspection',
+      label: 'Lighting: Fullbright Inspection',
       run: () => {
         host.session.setReadability({ lightingMode: 'fullbright' });
         host.renderer.render(host.store.activeDoc, host.compileResult);
@@ -47,7 +62,7 @@ export function renderPaletteModal(host: StudioPanelHost, paletteEl: HTMLElement
     },
     {
       id: 'cmd-light-lit',
-      label: 'Command: Lighting -> Lit Classic',
+      label: 'Lighting: Lit Classic',
       run: () => {
         host.session.setReadability({ lightingMode: 'lit' });
         host.renderer.render(host.store.activeDoc, host.compileResult);
@@ -55,7 +70,7 @@ export function renderPaletteModal(host: StudioPanelHost, paletteEl: HTMLElement
     },
     {
       id: 'cmd-markers-silhouettes',
-      label: 'Command: Markers -> Silhouettes (Default)',
+      label: 'Markers: Silhouettes (Default)',
       run: () => {
         host.session.setReadability({ markerStyle: 'silhouettes' });
         host.renderer.render(host.store.activeDoc, host.compileResult);
@@ -63,7 +78,7 @@ export function renderPaletteModal(host: StudioPanelHost, paletteEl: HTMLElement
     },
     {
       id: 'cmd-markers-frameless',
-      label: 'Command: Markers -> Frameless Icons',
+      label: 'Markers: Frameless Icons',
       run: () => {
         host.session.setReadability({ markerStyle: 'frameless' });
         host.renderer.render(host.store.activeDoc, host.compileResult);
@@ -71,7 +86,7 @@ export function renderPaletteModal(host: StudioPanelHost, paletteEl: HTMLElement
     },
     {
       id: 'cmd-palette-heraldic',
-      label: 'Command: Palette -> Earthy Heraldic (Default)',
+      label: 'Palette: Earthy Heraldic (Default)',
       run: () => {
         host.session.setReadability({ markerPalette: 'heraldic' });
         host.renderer.render(host.store.activeDoc, host.compileResult);
@@ -79,7 +94,7 @@ export function renderPaletteModal(host: StudioPanelHost, paletteEl: HTMLElement
     },
     {
       id: 'cmd-palette-core4',
-      label: 'Command: Palette -> Core 4 (Direction 1)',
+      label: 'Palette: Core 4',
       run: () => {
         host.session.setReadability({ markerPalette: 'core4' });
         host.renderer.render(host.store.activeDoc, host.compileResult);
@@ -87,7 +102,7 @@ export function renderPaletteModal(host: StudioPanelHost, paletteEl: HTMLElement
     },
     {
       id: 'cmd-palette-vivid',
-      label: 'Command: Palette -> Vivid Game-Engine',
+      label: 'Palette: Vivid Game-Engine',
       run: () => {
         host.session.setReadability({ markerPalette: 'vivid' });
         host.renderer.render(host.store.activeDoc, host.compileResult);
@@ -95,7 +110,7 @@ export function renderPaletteModal(host: StudioPanelHost, paletteEl: HTMLElement
     },
     {
       id: 'cmd-palette-colorblind',
-      label: 'Command: Palette -> Colorblind-Safe (Okabe-Ito)',
+      label: 'Palette: Colorblind-Safe (Okabe-Ito)',
       run: () => {
         host.session.setReadability({ markerPalette: 'colorblind' });
         host.renderer.render(host.store.activeDoc, host.compileResult);
@@ -103,7 +118,7 @@ export function renderPaletteModal(host: StudioPanelHost, paletteEl: HTMLElement
     },
     {
       id: 'cmd-a11y-high-contrast',
-      label: 'Command: Accessibility -> Toggle High Contrast',
+      label: 'Accessibility: Toggle High Contrast',
       run: () => {
         host.session.setReadability({ highContrast: !host.session.readability.highContrast });
         host.renderer.render(host.store.activeDoc, host.compileResult);
@@ -111,7 +126,7 @@ export function renderPaletteModal(host: StudioPanelHost, paletteEl: HTMLElement
     },
     {
       id: 'cmd-a11y-reduced-motion',
-      label: 'Command: Accessibility -> Toggle Reduced Motion',
+      label: 'Accessibility: Toggle Reduced Motion',
       run: () => {
         host.session.setReadability({ reducedMotion: !host.session.readability.reducedMotion });
         host.renderer.render(host.store.activeDoc, host.compileResult);
@@ -119,7 +134,7 @@ export function renderPaletteModal(host: StudioPanelHost, paletteEl: HTMLElement
     },
     {
       id: 'cmd-a11y-axis-labels',
-      label: 'Command: Accessibility -> Toggle Always Show Axis Labels',
+      label: 'Accessibility: Toggle Always Show Axis Labels',
       run: () => {
         host.session.setReadability({ alwaysShowAxisLabels: !host.session.readability.alwaysShowAxisLabels });
         host.renderer.render(host.store.activeDoc, host.compileResult);
@@ -127,7 +142,7 @@ export function renderPaletteModal(host: StudioPanelHost, paletteEl: HTMLElement
     },
     {
       id: 'cmd-audit',
-      label: 'Command: Run Playability Audit',
+      label: 'Run Playability Audit',
       run: () => {
         host.agentPanelOpen = true;
         host.runInlineAudit();
@@ -135,7 +150,7 @@ export function renderPaletteModal(host: StudioPanelHost, paletteEl: HTMLElement
     },
     {
       id: 'cmd-start-screen',
-      label: 'Command: Open Start Screen',
+      label: 'Open Start Screen',
       run: () => {
         host.startModalOpen = true;
         host.aboutModalOpen = false;
@@ -143,7 +158,7 @@ export function renderPaletteModal(host: StudioPanelHost, paletteEl: HTMLElement
     },
     {
       id: 'cmd-about',
-      label: 'Command: About and Licenses',
+      label: 'About and Licenses',
       run: () => {
         host.aboutModalOpen = true;
         host.startModalOpen = false;
@@ -151,7 +166,7 @@ export function renderPaletteModal(host: StudioPanelHost, paletteEl: HTMLElement
     },
     {
       id: 'cmd-cycle-marker',
-      label: 'Command: Cycle Overlapping Marker (])',
+      label: 'Cycle Overlapping Marker (])',
       run: () => {
         window.dispatchEvent(new KeyboardEvent('keydown', { key: ']' }));
       },
@@ -222,14 +237,12 @@ export function renderPaletteModal(host: StudioPanelHost, paletteEl: HTMLElement
       list.appendChild(b);
     }
 
+    if (resultBtns.length === 0) {
+      list.appendChild(el('div', 'lens-diff palette-empty-state', 'No matching commands or nodes.'));
+    }
+
     activeIdx = 0;
     syncActiveHighlight();
-
-    const canonInfo = document.createElement('div');
-    canonInfo.style.fontSize = '12px';
-    canonInfo.style.color = 'var(--dim)';
-    canonInfo.textContent = `Canonical size: ${canonicalJson(host.store.activeDoc).length} B`;
-    list.appendChild(canonInfo);
   };
 
   input.oninput = renderMatches;
@@ -250,16 +263,14 @@ export function renderPaletteModal(host: StudioPanelHost, paletteEl: HTMLElement
   list.setAttribute('role', 'listbox');
   renderMatches();
 
-  const closeBtn = document.createElement('button');
-  closeBtn.type = 'button';
-  closeBtn.className = 'solid';
-  closeBtn.textContent = 'Close Palette';
-  closeBtn.onclick = () => {
-    host.paletteOpen = false;
-    host.syncUi();
-  };
-  box.append(list, closeBtn);
+  box.append(list);
   paletteEl.appendChild(box);
+  paletteEl.onclick = (e) => {
+    if (e.target === paletteEl) {
+      host.paletteOpen = false;
+      host.syncUi();
+    }
+  };
   syncFocusTrap(paletteEl, true, {
     initialSelector: '#palette-search-input',
     role: 'dialog',

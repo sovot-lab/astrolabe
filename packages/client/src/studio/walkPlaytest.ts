@@ -125,6 +125,18 @@ export class WalkPlaytestRuntime {
     this.sim.closeDialogue();
   }
 
+  openShop(doc: AstrolabeDocument, npcNodeId: string): boolean {
+    return this.sim.openShop(doc, npcNodeId);
+  }
+
+  buyShopItem(doc: AstrolabeDocument, itemId: string) {
+    return this.sim.buyShopItem(doc, itemId);
+  }
+
+  closeShop(): void {
+    this.sim.closeShop();
+  }
+
   setMessage(text: string, durationSec = 4.5): void {
     this.sim.setMessage(text, durationSec);
   }
@@ -196,7 +208,7 @@ export class WalkPlaytestRuntime {
 
   /** The held keys as locomotion axes; zeroed while a branching NPC dialogue overlay is open. */
   heldInput(): LocomotionInput {
-    if (this.sim.activeDialogue) {
+    if (this.sim.activeDialogue || this.sim.activeShop) {
       return { forward: 0, strafe: 0, up: 0, sprint: false };
     }
     const held = (...codes: string[]) => codes.some((c) => this.heldKeys.has(c));

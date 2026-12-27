@@ -1,8 +1,17 @@
+import {
+  DECOR_CATALOG_FLATS,
+  DECOR_CATALOG_MODELS,
+  DECOR_CATEGORIES,
+} from '@astrolabe/core';
+
+export { DECOR_CATEGORIES };
+
 export interface ClassicArch3dPropDef {
   modelId: number;
   label: string;
   category: string;
   description: string;
+  tags?: string;
 }
 
 export interface ClassicFlatPropDef {
@@ -10,6 +19,7 @@ export interface ClassicFlatPropDef {
   record: number;
   label: string;
   category: string;
+  tags?: string;
 }
 
 export interface FaceTextureSwatch {
@@ -83,6 +93,26 @@ export const CLASSIC_FLAT_PROPS: readonly ClassicFlatPropDef[] = [
   { archive: 199, record: 11, label: 'Amber Point Light', category: 'Marker' },
   { archive: 199, record: 16, label: 'Monster Spawn Node', category: 'Marker' },
 ];
+
+const ARCH_KIT_MODEL_IDS = new Set(CLASSIC_ARCH3D_ARCHITECTURE.map((a) => a.modelId));
+
+export const ALL_ARCH3D_DECOR_PROPS: readonly ClassicArch3dPropDef[] = DECOR_CATALOG_MODELS
+  .filter((m) => !ARCH_KIT_MODEL_IDS.has(m.modelId))
+  .map((m) => ({
+    modelId: m.modelId,
+    label: m.label,
+    category: m.category,
+    description: m.description,
+    tags: m.tags,
+  }));
+
+export const ALL_FLAT_DECOR_PROPS: readonly ClassicFlatPropDef[] = DECOR_CATALOG_FLATS.map((f) => ({
+  archive: f.archive,
+  record: f.record,
+  label: f.label,
+  category: f.category,
+  tags: f.tags,
+}));
 
 export const DUNGEON_FACE_TEXTURES: readonly FaceTextureSwatch[] = [
   { archive: 120, record: 0, label: 'Crypt Ashlar (120.0)' },

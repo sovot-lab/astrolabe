@@ -52,7 +52,7 @@ import {
   textureIndices,
 } from './toolValidation.ts';
 
-export const ENCOUNTER_BEHAVIORS = new Set(['guard', 'patrol', 'ambush', 'boss']);
+export const ENCOUNTER_BEHAVIORS = new Set(['guard', 'patrol', 'ambush', 'boss', 'rush']);
 export const LOOT_TABLES = new Set(['gold', 'potion', 'weapon', 'armor', 'artifact', 'key']);
 const BEAT_KINDS = new Set(['entryMessage', 'objective', 'unlockGate', 'bossDefeat', 'exitUnlock']);
 const SCRIPT_EVENTS = new Set(['onEnter', 'onInteract', 'onKill', 'onKeyUsed', 'onTimer']);
@@ -75,7 +75,7 @@ function parseDialogueNodesPatch(raw: unknown): NpcDialogueNode[] {
     const choices: NpcDialogueChoice[] = entry.choices.map((rawCh, ci) => {
       if (!isPlainObject(rawCh)) throw new Error(`dialogueNodes[${ni}].choices[${ci}] must be an object`);
       const ch: NpcDialogueChoice = { label: requireNonEmptyString(rawCh.label, `dialogueNodes[${ni}].choices[${ci}].label`) };
-      for (const k of ['whenKeyId', 'whenBeatId', 'grantKeyId', 'completeBeatId', 'nextNodeId'] as const) {
+      for (const k of ['whenKeyId', 'whenBeatId', 'unlessBeatId', 'grantKeyId', 'completeBeatId', 'spawnNodeId', 'nextNodeId'] as const) {
         if (rawCh[k] !== undefined) {
           const v = optionalStringOrClear(rawCh[k], `dialogueNodes[${ni}].choices[${ci}].${k}`);
           if (v) ch[k] = v;
@@ -85,6 +85,22 @@ function parseDialogueNodesPatch(raw: unknown): NpcDialogueNode[] {
         if (rawCh[k] !== undefined && rawCh[k] !== null) {
           ch[k] = parseItemRequirementSpec(rawCh[k], `dialogueNodes[${ni}].choices[${ci}].${k}`);
         }
+      }
+      for (const k of ['whenItems', 'takeItems'] as const) {
+        if (rawCh[k] !== undefined && rawCh[k] !== null) {
+          if (!Array.isArray(rawCh[k])) throw new Error(`dialogueNodes[${ni}].choices[${ci}].${k} must be an array`);
+          ch[k] = rawCh[k].map((item, ii) => parseItemRequirementSpec(item, `dialogueNodes[${ni}].choices[${ci}].${k}[${ii}]`));
+        }
+      }
+      if (rawCh.grantGold !== undefined && rawCh.grantGold !== null) {
+        ch.grantGold = requireInt(rawCh.grantGold, `dialogueNodes[${ni}].choices[${ci}].grantGold`, 0);
+      }
+      if (rawCh.takeGold !== undefined && rawCh.takeGold !== null) {
+        ch.takeGold = requireInt(rawCh.takeGold, `dialogueNodes[${ni}].choices[${ci}].takeGold`, 0);
+      }
+      if (rawCh.openShop !== undefined) {
+        if (typeof rawCh.openShop !== 'boolean') throw new Error(`dialogueNodes[${ni}].choices[${ci}].openShop must be a boolean`);
+        ch.openShop = rawCh.openShop;
       }
       return ch;
     });
@@ -119,6 +135,12 @@ export function patchEncounter(
       ? undefined
       : requireEnum<NonNullable<EncounterComponent['behavior']>>(patch.behavior, ENCOUNTER_BEHAVIORS, 'behavior');
   }
+  if (patch.aggroRadius !== undefined) {
+    next.aggroRadius = patch.aggroRadius === null ? undefined : requireFinite(patch.aggroRadius, 'aggroRadius', 1, false);
+  }
+  if (patch.dropsGold !== undefined) {
+    next.dropsGold = patch.dropsGold === null ? undefined : requireInt(patch.dropsGold, 'dropsGold', 0);
+  }
   if (patch.dropsKeyId !== undefined) next.dropsKeyId = optionalStringOrClear(patch.dropsKeyId, 'dropsKeyId');
   if (patch.patrolPathId !== undefined) {
     const pathId = optionalStringOrClear(patch.patrolPathId, 'patrolPathId');
@@ -149,6 +171,12 @@ export function patchLoot(existing: LootComponent, patch: Record<string, unknown
   if (patch.lockLevel !== undefined) next.lockLevel = patch.lockLevel === null ? undefined : requireInt(patch.lockLevel, 'lockLevel', 0);
   if (patch.keyId !== undefined) next.keyId = optionalStringOrClear(patch.keyId, 'keyId');
   if (patch.grantsKeyId !== undefined) next.grantsKeyId = optionalStringOrClear(patch.grantsKeyId, 'grantsKeyId');
+  if (patch.grantsItem !== undefined) {
+    next.grantsItem = patch.grantsItem === null ? undefined : parseItemRequirementSpec(patch.grantsItem, 'grantsItem');
+  }
+  if (patch.grantsGold !== undefined) {
+    next.grantsGold = patch.grantsGold === null ? undefined : requireInt(patch.grantsGold, 'grantsGold', 0);
+  }
   return next;
 }
 
@@ -163,6 +191,8 @@ export function patchScenarioBeat(existing: ScenarioBeatComponent, patch: Record
   }
   if (patch.requiredKeyId !== undefined) next.requiredKeyId = optionalStringOrClear(patch.requiredKeyId, 'requiredKeyId');
   if (patch.targetNodeId !== undefined) next.targetNodeId = optionalStringOrClear(patch.targetNodeId, 'targetNodeId');
+  if (patch.questId !== undefined) next.questId = optionalStringOrClear(patch.questId, 'questId');
+  if (patch.questTitle !== undefined) next.questTitle = optionalStringOrClear(patch.questTitle, 'questTitle');
   return next;
 }
 
@@ -316,6 +346,46 @@ export function patchNpcProfile(
   if (patch.dialogueNodes !== undefined) {
     next.dialogueNodes = patch.dialogueNodes === null ? undefined : parseDialogueNodesPatch(patch.dialogueNodes);
   }
+  if (patch.shopProfile !== undefined) {
+    if (patch.shopProfile === null) {
+      next.shopProfile = undefined;
+    } else if (!isPlainObject(patch.shopProfile)) {
+      throw new Error('shopProfile must be an object or null');
+    } else {
+      const sp = patch.shopProfile;
+      const shopName = requireNonEmptyString(sp.shopName, 'shopProfile.shopName');
+      const unlockKeyId = sp.unlockKeyId !== undefined ? optionalStringOrClear(sp.unlockKeyId, 'shopProfile.unlockKeyId') : undefined;
+      const unlockBeatId = sp.unlockBeatId !== undefined ? optionalStringOrClear(sp.unlockBeatId, 'shopProfile.unlockBeatId') : undefined;
+      const lockedMessage = sp.lockedMessage !== undefined ? optionalStringOrClear(sp.lockedMessage, 'shopProfile.lockedMessage') : undefined;
+      if (!Array.isArray(sp.stock)) throw new Error('shopProfile.stock must be an array');
+      const stock = sp.stock.map((rawItem, idx) => {
+        if (!isPlainObject(rawItem)) throw new Error(`shopProfile.stock[${idx}] must be an object`);
+        const id = requireNonEmptyString(rawItem.id, `shopProfile.stock[${idx}].id`);
+        const name = requireNonEmptyString(rawItem.name, `shopProfile.stock[${idx}].name`);
+        const priceGold = requireInt(rawItem.priceGold, `shopProfile.stock[${idx}].priceGold`, 0);
+        const itemSpec = parseItemRequirementSpec(rawItem.itemSpec, `shopProfile.stock[${idx}].itemSpec`);
+        const stockCount = rawItem.stockCount !== undefined && rawItem.stockCount !== null
+          ? requireInt(rawItem.stockCount, `shopProfile.stock[${idx}].stockCount`, 1)
+          : undefined;
+        const description = rawItem.description !== undefined ? optionalStringOrClear(rawItem.description, `shopProfile.stock[${idx}].description`) : undefined;
+        return {
+          id,
+          name,
+          priceGold,
+          itemSpec,
+          ...(stockCount !== undefined ? { stockCount } : {}),
+          ...(description ? { description } : {}),
+        };
+      });
+      next.shopProfile = {
+        shopName,
+        ...(unlockKeyId ? { unlockKeyId } : {}),
+        ...(unlockBeatId ? { unlockBeatId } : {}),
+        ...(lockedMessage ? { lockedMessage } : {}),
+        stock,
+      };
+    }
+  }
   return { profile: next, yawChanged };
 }
 
@@ -348,13 +418,13 @@ export type UpdatableComponentKind = (typeof UPDATE_NODE_COMPONENT_KINDS)[number
 
 /** Patch keys each kind accepts; anything else is rejected so typos never silently no-op. */
 const PATCH_KEYS: Record<UpdatableComponentKind, readonly string[]> = {
-  encounter: ['enemyId', 'enemyName', 'count', 'levelTier', 'respawn', 'displayName', 'hp', 'damageMin', 'damageMax', 'speed', 'behavior', 'dropsKeyId', 'patrolPathId', 'customTags'],
-  loot: ['containerName', 'lootTable', 'lockLevel', 'keyId', 'grantsKeyId'],
-  scenarioBeat: ['beatKind', 'order', 'title', 'text', 'requiredKeyId', 'targetNodeId'],
+  encounter: ['enemyId', 'enemyName', 'count', 'levelTier', 'respawn', 'displayName', 'hp', 'damageMin', 'damageMax', 'speed', 'behavior', 'aggroRadius', 'dropsGold', 'dropsKeyId', 'patrolPathId', 'customTags'],
+  loot: ['containerName', 'lootTable', 'lockLevel', 'keyId', 'grantsKeyId', 'grantsItem', 'grantsGold'],
+  scenarioBeat: ['beatKind', 'order', 'title', 'text', 'requiredKeyId', 'targetNodeId', 'questId', 'questTitle'],
   scriptRule: ['triggerEvent', 'sourceNodeId', 'conditionKeyId', 'actions', 'targetScripts', 'delaySec', 'itemRequirement'],
   trigger: ['shape', 'halfExtents', 'radius', 'action'],
   light: ['radius', 'color', 'unknown1', 'unknown2'],
-  npcProfile: ['name', 'lines', 'routeNodeId', 'heightM', 'yawDeg', 'conditionalLines', 'dialogueNodes'],
+  npcProfile: ['name', 'lines', 'routeNodeId', 'heightM', 'yawDeg', 'conditionalLines', 'dialogueNodes', 'shopProfile'],
   ambientSound: ['soundIndex', 'soundName', 'radius', 'volume', 'loop'],
   prim: ['shape', 'size', 'hollow', 'taper', 'twist', 'slice', 'shear', 'textureArchive', 'textureRecord', 'surface'],
   mesh: ['points', 'faces', 'textureArchive', 'textureRecord'],

@@ -20,10 +20,18 @@
   z-index: 60;
 }
 
+.palette-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
 .artifact-modal-card {
   width: min(760px, calc(100vw - 32px));
   max-height: min(82vh, 720px);
-  background: #211F1C;
+  background: var(--panel-solid);
   border: 1px solid var(--line);
   border-radius: 2px;
   padding: 12px 14px;
@@ -31,6 +39,27 @@
   flex-direction: column;
   gap: 8px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+}
+
+.artifact-head-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.artifact-meta-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.artifact-meta-group .artifact-meta-badge {
+  margin: 0;
+}
+
+.artifact-btn-row {
+  flex-wrap: nowrap;
+  flex-shrink: 0;
 }
 
 .artifact-meta-badge {
@@ -45,7 +74,7 @@
   margin: 0;
   padding: 10px;
   border-radius: 2px;
-  background: #151311;
+  background: var(--field);
   border: 1px solid var(--line-soft);
   color: var(--text);
   font-family: var(--font-mono);
@@ -65,7 +94,7 @@
   width: 36px;
   height: 36px;
   border-radius: 2px;
-  background: #151311;
+  background: var(--field);
   image-rendering: pixelated;
   object-fit: contain;
   flex-shrink: 0;
@@ -200,17 +229,10 @@ button.agent-log-item {
   flex-direction: column;
   gap: 14px;
   padding: 20px;
-  background: #211F1C;
+  background: var(--panel-solid);
   border: 1px solid var(--line);
   border-radius: 2px;
   box-shadow: 0 12px 34px rgba(0, 0, 0, 0.56);
-}
-
-.about-modal-card .palette-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
 }
 
 .start-modal-head {
@@ -250,7 +272,6 @@ button.agent-log-item {
   color: var(--accent-bright);
 }
 
-.start-modal-sub,
 .about-copy {
   margin: 0;
   font-size: 12.5px;
@@ -275,7 +296,7 @@ button.start-action-card {
   padding: 14px;
   text-align: left;
   white-space: normal;
-  background: #1A1816;
+  background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 2px;
   color: var(--text);
@@ -332,7 +353,7 @@ button.start-action-card:hover {
   gap: 5px;
   padding: 12px;
   border-radius: 2px;
-  background: #151311;
+  background: var(--field);
   border: 1px solid var(--line-soft);
 }
 
@@ -386,7 +407,7 @@ button.start-action-card:hover {
   width: min(1160px, 100%);
   height: min(82vh, 720px);
   max-width: 100%;
-  background: #211F1C;
+  background: var(--panel-solid);
   border: 1px solid var(--line-strong);
   border-radius: 2px;
   padding: 12px 14px;
@@ -427,7 +448,7 @@ button.start-action-card:hover {
   font-weight: 650;
   padding: 2px 7px;
   border-radius: 2px;
-  background: #151311;
+  background: var(--field);
   border: 1px solid var(--line);
   color: var(--dim);
 }
@@ -450,6 +471,7 @@ button.start-action-card:hover {
   padding: 0 10px;
   border-radius: 2px;
   font-size: 11.5px;
+  font-weight: 600;
   border: 1px solid var(--line);
   background: var(--field);
   color: var(--dim);
@@ -464,7 +486,6 @@ button.start-action-card:hover {
   background: var(--accent-soft);
   border-color: var(--accent-border);
   color: var(--text);
-  font-weight: 650;
 }
 
 .flow-modal-body {
@@ -543,7 +564,7 @@ button.flow-wire-cancel-btn {
   overflow: auto;
   border-radius: 2px;
   border: 1px solid var(--line-soft);
-  background: #151311;
+  background: var(--field);
 }
 
 .flow-graph-svg {
@@ -606,7 +627,7 @@ button.flow-wire-cancel-btn {
   min-height: 0;
   padding: 9px;
   border-radius: 2px;
-  background: #151311;
+  background: var(--field);
   border: 1px solid var(--line-soft);
   overflow: hidden;
 }
@@ -641,7 +662,7 @@ button.flow-diag-row {
   white-space: normal;
   border-radius: 2px;
   border: 1px solid var(--line-soft);
-  background: #1A1816;
+  background: var(--bg);
 }
 
 button.flow-diag-row.is-error {
@@ -686,7 +707,7 @@ button.flow-diag-row.is-error .flow-diag-code {
   padding: 8px 10px;
   border-radius: 2px;
   border: 1px solid var(--line-soft);
-  background: #151311;
+  background: var(--field);
   min-width: 0;
 }
 
@@ -718,6 +739,66 @@ button.flow-diag-row.is-error .flow-diag-code {
   font-size: 11px;
   color: var(--accent-bright);
   margin-left: auto;
+}
+
+@media (max-width: 640px) {
+  #library-drawer,
+  #inspector-drawer,
+  #agent-panel {
+    left: 10px;
+    right: 10px;
+    width: auto;
+  }
+
+  .artifact-modal-card .palette-head {
+    flex-wrap: wrap;
+  }
+
+  #breadcrumb-bar {
+    width: calc(100vw - 16px);
+    max-width: calc(100vw - 16px);
+    padding: 4px 6px;
+    gap: 4px;
+    overflow: hidden;
+  }
+
+  #breadcrumb-bar .crumb-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #breadcrumb-bar button {
+    padding: 0 6px;
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+
+  #bottom-hud-stack {
+    width: calc(100vw - 16px);
+  }
+
+  #bottom-dock {
+    width: 100%;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  #bottom-dock button {
+    flex-shrink: 0;
+    padding: 0 8px;
+    font-size: 11.5px;
+  }
+
+  #walk-debug-card {
+    left: 10px;
+    right: 10px;
+    width: auto;
+  }
 }
 
 @media (max-width: 900px) {

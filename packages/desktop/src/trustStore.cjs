@@ -225,7 +225,7 @@ class TrustedForkExecution {
 
   /**
    * @param {string} file
-   * @param {{ readFileSync: (p: string, enc: 'utf8') => string, writeFileSync: (p: string, data: string) => void, renameSync: (a: string, b: string) => void, mkdirSync: (p: string, o: { recursive: true }) => unknown }} fsDeps
+   * @param {{ readFileSync: (p: string, enc: 'utf8') => string, writeFileSync: (p: string, data: string, o?: { flag?: string; flush?: boolean }) => void, renameSync: (a: string, b: string) => void, mkdirSync: (p: string, o: { recursive: true }) => unknown, rmSync?: (p: string, o?: { force?: boolean }) => void }} fsDeps
    */
   constructor(file, fsDeps) {
     this.file = file;
@@ -275,8 +275,18 @@ class TrustedForkExecution {
     while (this.#entries.size > MAX_TRUSTED) this.#entries.delete(this.#entries.keys().next().value ?? '');
     this.fs.mkdirSync(path.dirname(this.file), { recursive: true });
     const text = JSON.stringify({ version: 1, entries: [...this.#entries.values()] }, null, 2);
-    this.fs.writeFileSync(`${this.file}.tmp`, text);
-    this.fs.renameSync(`${this.file}.tmp`, this.file);
+    const tmp = `${this.file}.${process.pid}.${crypto.randomBytes(8).toString('hex')}.tmp`;
+    try {
+      this.fs.writeFileSync(tmp, text, { flag: 'wx', flush: true });
+      this.fs.renameSync(tmp, this.file);
+    } catch (err) {
+      try {
+        this.fs.rmSync?.(tmp, { force: true });
+      } catch {
+        // Ignore temp cleanup errors so the original write failure surfaces.
+      }
+      throw err;
+    }
   }
 }
 

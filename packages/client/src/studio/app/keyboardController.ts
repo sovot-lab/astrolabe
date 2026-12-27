@@ -162,6 +162,22 @@ export function bindShellKeyboard(host: KeyboardControllerHost): void {
         e.preventDefault();
         return;
       }
+      if (wr.sim.activeShop) {
+        if (e.code === 'Escape' && !e.repeat) {
+          e.preventDefault();
+          wr.closeShop();
+          host.renderWalkHud();
+          return;
+        }
+        if (e.code === 'KeyF' && !e.repeat) {
+          e.preventDefault();
+          wr.closeShop();
+          host.toggleWalkMode();
+          return;
+        }
+        e.preventDefault();
+        return;
+      }
       if (e.code === 'KeyJ' && !e.repeat) {
         e.preventDefault();
         wr.toggleJournal();

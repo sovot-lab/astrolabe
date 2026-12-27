@@ -3,5 +3,5 @@
   "compilerOptions": {
     "outDir": "dist"
   },
-  "include": ["src/**/*.ts", "fixtures/**/*.ts", "tests/**/*.ts"]
+  "include": ["src/**/*.ts", "src/**/*.json", "fixtures/**/*.ts", "tests/**/*.ts"]
 }

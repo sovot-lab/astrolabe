@@ -11,6 +11,7 @@ import {
   type EncounterComponent,
   type FlatComponent,
   type LootComponent,
+  type MeshComponent,
   type PoimMeshComponent,
   type PrimComponent,
   type TriggerComponent,
@@ -401,8 +402,9 @@ export function collectSceneGeometry(
     }
 
     const prim = node.components.find((c) => c.kind === 'prim') as PrimComponent | undefined;
-    if (prim) {
-      const built = buildPrimMesh(prim);
+    const meshComp = !prim ? (node.components.find((c) => c.kind === 'mesh') as MeshComponent | undefined) : undefined;
+    if (prim || meshComp) {
+      const built = prim ? buildPrimMesh(prim) : meshComp!;
       const rot = nodeRotationMat3(node);
       const tiltedWarning = targetId === 'dfo' && hasNonYawRotation(node.r);
       const tint: [number, number, number] = tiltedWarning
@@ -487,9 +489,9 @@ export function collectSceneGeometry(
           alpha: 1,
           emissive: 0.03,
           tint,
-          isShellOrCeiling: prim.surface !== undefined,
+          isShellOrCeiling: prim ? prim.surface !== undefined : Boolean(node.meta?.walkOnlyCeiling),
           editorOnly: false,
-          walkOnly: prim.surface === 'ceiling',
+          walkOnly: prim ? prim.surface === 'ceiling' : Boolean(node.meta?.walkOnlyCeiling),
           faceIndexByTri: grp.faceIndexByTri,
         });
       }

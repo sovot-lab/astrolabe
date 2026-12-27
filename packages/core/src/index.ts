@@ -26,6 +26,7 @@ export * from './classic/mapsReader.ts';
 export * from './classic/woodsReader.ts';
 export * from './classic/sndReader.ts';
 export * from './ambientSoundNames.ts';
+export * from './decorCatalog.ts';
 export * from './clipboard.ts';
 export * from './payloadBlobs.ts';
 export * from './terrainBlob.ts';

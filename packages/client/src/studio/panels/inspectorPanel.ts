@@ -286,7 +286,7 @@ export function renderInspectorPanel(host: StudioPanelHost, inspectorEl: HTMLEle
       body.appendChild(buildStageEnvironmentSection(host));
       const empty = document.createElement('div');
       empty.className = 'insp-section insp-note';
-      empty.textContent = 'Select any mesh, building, or trigger in the 3D viewport or Hierarchy tab.';
+      empty.textContent = 'Select a node in the viewport or Hierarchy.';
       body.appendChild(empty);
     } else {
       if (host.selectedNodeIds.size > 1) {
@@ -340,7 +340,13 @@ export function renderInspectorPanel(host: StudioPanelHost, inspectorEl: HTMLEle
       { badge: String(files.length) },
     );
     if (runtimeReq > 0) {
-      const reqInfo = el('div', 'lens-diff', `${runtimeReq} component(s) require Astrolabe runtime manifest support.`);
+      const reqInfo = el(
+        'div',
+        'lens-diff',
+        runtimeReq === 1
+          ? '1 component requires Astrolabe runtime manifest support.'
+          : `${runtimeReq} components require Astrolabe runtime manifest support.`,
+      );
       secBody.appendChild(reqInfo);
     }
     for (const f of files) {

@@ -37,10 +37,15 @@ export function renderArtifactModal(host: StudioPanelHost, modalEl: HTMLElement)
 
   const card = el('div', 'artifact-modal-card');
   const head = el('div', 'palette-head');
-  const title = el('span', 'drawer-head-title', file.path);
-  const meta = el('span', 'artifact-meta-badge', `${file.bytes.byteLength} B · ${file.mime}`);
+  const title = el('span', 'drawer-head-title artifact-head-title', file.path);
+  title.title = file.path;
+  const meta = el('div', 'artifact-meta-group');
+  meta.append(
+    el('span', 'artifact-meta-badge', `${file.bytes.byteLength} B`),
+    el('span', 'artifact-meta-badge', file.mime),
+  );
 
-  const btnGroup = el('div', 'pin-btn-row');
+  const btnGroup = el('div', 'pin-btn-row artifact-btn-row');
   const copyBtn = document.createElement('button');
   copyBtn.id = 'artifact-copy-btn';
   copyBtn.className = 'solid';
@@ -48,7 +53,7 @@ export function renderArtifactModal(host: StudioPanelHost, modalEl: HTMLElement)
 
   const closeBtn = document.createElement('button');
   closeBtn.id = 'artifact-close-btn';
-  closeBtn.className = 'primary';
+  closeBtn.className = 'solid';
   closeBtn.textContent = 'Close';
   closeBtn.onclick = () => host.closeArtifactPreview();
   btnGroup.append(copyBtn, closeBtn);
@@ -75,10 +80,11 @@ export function renderArtifactModal(host: StudioPanelHost, modalEl: HTMLElement)
   const ledgerEntries = host.compileResult.ledger.filter((e) => e.outputPaths.includes(file.path));
   card.append(head);
   if (ledgerEntries.length > 0) {
+    const count = ledgerEntries.length;
     const summary = el(
       'div',
       'lens-diff',
-      `Conservation ledger: ${ledgerEntries.length} entry/entries mapped to this artifact.`,
+      count === 1 ? '1 scene item writes to this file.' : `${count} scene items write to this file.`,
     );
     card.appendChild(summary);
   }

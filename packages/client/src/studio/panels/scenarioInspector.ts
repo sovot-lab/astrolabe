@@ -28,7 +28,7 @@ const SCRIPT_ACTION_TYPES: ReadonlyArray<ScriptRuleAction['type']> = [
   'unlock', 'activate', 'spawn', 'message', 'grantKey', 'completeBeat', 'grantItem', 'takeItem',
 ];
 const ENCOUNTER_BEHAVIORS: ReadonlyArray<NonNullable<EncounterComponent['behavior']>> = [
-  'guard', 'patrol', 'ambush', 'boss',
+  'guard', 'patrol', 'ambush', 'boss', 'rush',
 ];
 const LOOT_TABLES: ReadonlyArray<LootComponent['lootTable']> = [
   'gold', 'potion', 'weapon', 'armor', 'artifact', 'key',
@@ -305,6 +305,25 @@ function buildEncounterSection(host: StudioPanelHost, sel: DocNode, enc: Encount
     behaviorWrap,
   );
   body.append(coreGrid, statsGrid, moveRow);
+
+  const rewardRow = el('div', 'insp-split-2');
+  rewardRow.append(
+    makeLabeledNumberField('Aggro (m)', enc.aggroRadius ?? 0, {
+      id: 'enc-aggro-radius-input',
+      min: 0,
+      max: 120,
+      step: 1,
+      onChange: (v) => updateEnc({ aggroRadius: v > 0 ? Number(v.toFixed(1)) : undefined }),
+    }),
+    makeLabeledNumberField('Drops Gold', enc.dropsGold ?? 0, {
+      id: 'enc-drops-gold-input',
+      min: 0,
+      max: 99999,
+      step: 5,
+      onChange: (v) => updateEnc({ dropsGold: Math.round(v) > 0 ? Math.round(v) : undefined }),
+    }),
+  );
+  body.appendChild(rewardRow);
 
   body.appendChild(labeledRow('Drops Key', makeTextInput(enc.dropsKeyId ?? '', (v) => updateEnc({ dropsKeyId: v.trim() || undefined }), {
     id: 'enc-drops-key-input',

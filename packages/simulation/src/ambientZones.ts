@@ -10,6 +10,8 @@ export interface ActiveAmbientZoneState {
   ambientWeight?: number;
   musicWeight?: number;
   fogOverride?: StageFog | null;
+  lightOverride?: { ambientScale: number; sunScale: number; ambientColor?: Vec3 } | null;
+  lightWeight?: number;
 }
 
 function smoothWeight(innerDist: number, falloffMeters: number): number {
@@ -57,7 +59,7 @@ export function evaluateAmbientZones(
   }
 
   if (active.length === 0) {
-    return { zoneKeys: [], primaryKey: null, weight: 0, fogOverride: null };
+    return { zoneKeys: [], primaryKey: null, weight: 0, fogOverride: null, lightOverride: null, lightWeight: 0 };
   }
 
   active.sort((a, b) => (b.weight !== a.weight ? b.weight - a.weight : a.order - b.order));
@@ -97,6 +99,38 @@ export function evaluateAmbientZones(
     };
   }
 
+  let lightOverride: ActiveAmbientZoneState['lightOverride'] = null;
+  let lightWeight = 0;
+  const lightEntries = active.filter((e) => Boolean(e.zone.lightOverride));
+  if (lightEntries.length > 0) {
+    let totalW = 0;
+    let ambSum = 0;
+    let sunSum = 0;
+    let colW = 0;
+    let cr = 0;
+    let cg = 0;
+    let cb = 0;
+    for (const entry of lightEntries) {
+      const l = entry.zone.lightOverride!;
+      const w = entry.weight;
+      if (w > lightWeight) lightWeight = w;
+      totalW += w;
+      ambSum += (typeof l.ambientScale === 'number' && Number.isFinite(l.ambientScale) ? l.ambientScale : 1) * w;
+      sunSum += (typeof l.sunScale === 'number' && Number.isFinite(l.sunScale) ? l.sunScale : 1) * w;
+      if (Array.isArray(l.ambientColor) && l.ambientColor.length === 3) {
+        colW += w;
+        cr += l.ambientColor[0] * w;
+        cg += l.ambientColor[1] * w;
+        cb += l.ambientColor[2] * w;
+      }
+    }
+    lightOverride = {
+      ambientScale: ambSum / totalW,
+      sunScale: sunSum / totalW,
+      ...(colW > 0 ? { ambientColor: [cr / colW, cg / colW, cb / colW] as Vec3 } : {}),
+    };
+  }
+
   return {
     zoneKeys: active.map((e) => e.zone.key),
     primaryKey: primary.zone.key,
@@ -104,5 +138,7 @@ export function evaluateAmbientZones(
     ...(ambient ? { ambientSound: ambient.zone.ambientSound, ambientWeight: ambient.weight } : {}),
     ...(music ? { musicTrack: music.zone.musicTrack, musicWeight: music.weight } : {}),
     fogOverride,
+    lightOverride,
+    lightWeight,
   };
 }

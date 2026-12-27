@@ -18,6 +18,8 @@ export function hideWalkOverlays(walkHudEl: HTMLElement): void {
   const doc = walkHudEl.ownerDocument;
   const dlg = doc.getElementById('walk-dialogue-overlay');
   if (dlg) dlg.hidden = true;
+  const shop = doc.getElementById('walk-shop-overlay');
+  if (shop) shop.hidden = true;
   const jrn = doc.getElementById('walk-journal-panel');
   if (jrn) jrn.hidden = true;
   const vig = doc.getElementById('walk-damage-vignette');
@@ -105,6 +107,69 @@ export function renderWalkDialogueOverlay(
   panel.append(head, bodyText, choicesEl);
 }
 
+/** Renders the merchant shop overlay in Walk Mode when unlocked (or displays its locked reason). */
+export function renderWalkShopOverlay(
+  host: StudioPanelHost,
+  walkHudEl: HTMLElement,
+  snap: WalkHudSnapshot,
+  onRefresh: () => void,
+): void {
+  const panel = ensureSibling(walkHudEl, 'walk-shop-overlay', 'walk-dialogue-overlay');
+  const shop = snap.activeShop;
+  if (!host.renderer.walkMode || !shop) {
+    panel.hidden = true;
+    return;
+  }
+
+  const doc = walkHudEl.ownerDocument;
+  if (doc.pointerLockElement && typeof doc.exitPointerLock === 'function') {
+    doc.exitPointerLock();
+  }
+
+  panel.hidden = false;
+  panel.replaceChildren();
+
+  const head = el('div', 'walk-dialogue-head');
+  head.appendChild(el('span', 'walk-dialogue-speaker', `${shop.shopName} (${shop.playerGold}g)`));
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.id = 'walk-shop-close-btn';
+  closeBtn.className = 'solid mini-btn';
+  closeBtn.textContent = 'Leave [Esc]';
+  closeBtn.onclick = () => {
+    host.renderer.walkRuntime.closeShop();
+    onRefresh();
+  };
+  head.appendChild(closeBtn);
+  panel.appendChild(head);
+
+  if (!shop.unlocked) {
+    panel.appendChild(el('div', 'walk-dialogue-text', shop.lockedReason ?? 'This merchant is not open yet.'));
+    return;
+  }
+
+  const listEl = el('div', 'walk-dialogue-choices');
+  for (const item of shop.items) {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = item.canBuy ? 'walk-dialogue-choice' : 'walk-dialogue-choice is-locked';
+    row.dataset.shopItem = item.id;
+    row.disabled = !item.canBuy;
+    const stockTxt = item.remainingStock === null ? '' : item.remainingStock > 0 ? ` (${item.remainingStock} left)` : ' (Sold out)';
+    row.append(
+      el('span', 'walk-dialogue-key', `${item.priceGold}g`),
+      el('span', 'walk-dialogue-label', `${item.name}${stockTxt}`),
+      el('span', 'walk-dialogue-end', item.canBuy ? 'Buy' : !item.inStock ? 'Empty' : 'Need gold'),
+    );
+    row.onclick = () => {
+      host.renderer.walkRuntime.buyShopItem(host.store.activeDoc, item.id);
+      onRefresh();
+    };
+    listEl.appendChild(row);
+  }
+  panel.appendChild(listEl);
+}
+
 const STATUS_LABELS: Record<string, string> = {
   completed: 'Done',
   active: 'Active',
@@ -148,25 +213,40 @@ export function renderWalkJournalPanel(
   };
   head.append(titleWrap, closeBtn);
 
+  const renderBeatCard = (entry: NonNullable<WalkHudSnapshot['questJournal']>['entries'][number]): HTMLElement => {
+    const card = el('div', `walk-journal-entry is-${entry.status}`);
+    card.dataset.journalBeat = entry.nodeId;
+    const eHead = el('div', 'walk-journal-entry-head');
+    eHead.append(
+      el('span', 'walk-journal-entry-title', `${entry.order}. ${entry.title}`),
+      el('span', `walk-journal-status is-${entry.status}`, STATUS_LABELS[entry.status] ?? entry.status),
+    );
+    card.appendChild(eHead);
+    if (entry.text) card.appendChild(el('div', 'walk-journal-entry-text', entry.text));
+    if (entry.status === 'locked' && entry.requiredKeyId) {
+      card.appendChild(el('div', 'walk-journal-req', `Requires key: ${entry.requiredKeyId}`));
+    }
+    return card;
+  };
+
   const list = el('div', 'walk-journal-list');
   if (!journal || journal.entries.length === 0) {
     list.appendChild(el('div', 'walk-journal-empty', 'No scenario beats authored for this stage yet.'));
-  } else {
-    for (const entry of journal.entries) {
-      const card = el('div', `walk-journal-entry is-${entry.status}`);
-      card.dataset.journalBeat = entry.nodeId;
-      const eHead = el('div', 'walk-journal-entry-head');
-      eHead.append(
-        el('span', 'walk-journal-entry-title', `${entry.order}. ${entry.title}`),
-        el('span', `walk-journal-status is-${entry.status}`, STATUS_LABELS[entry.status] ?? entry.status),
+  } else if (journal.quests.length > 1) {
+    for (const grp of journal.quests) {
+      const gWrap = el('div', 'walk-journal-group');
+      gWrap.dataset.journalQuest = grp.questId;
+      const gHead = el('div', 'walk-journal-entry-head');
+      gHead.append(
+        el('span', 'walk-journal-title', `${grp.questTitle} (${grp.completedCount}/${grp.totalCount})`),
+        el('span', `walk-journal-status is-${grp.status}`, STATUS_LABELS[grp.status] ?? grp.status),
       );
-      card.appendChild(eHead);
-      if (entry.text) card.appendChild(el('div', 'walk-journal-entry-text', entry.text));
-      if (entry.status === 'locked' && entry.requiredKeyId) {
-        card.appendChild(el('div', 'walk-journal-req', `Requires key: ${entry.requiredKeyId}`));
-      }
-      list.appendChild(card);
+      gWrap.appendChild(gHead);
+      for (const entry of grp.entries) gWrap.appendChild(renderBeatCard(entry));
+      list.appendChild(gWrap);
     }
+  } else {
+    for (const entry of journal.entries) list.appendChild(renderBeatCard(entry));
   }
 
   panel.append(head, list);

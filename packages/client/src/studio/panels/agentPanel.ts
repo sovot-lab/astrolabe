@@ -28,9 +28,15 @@ export function renderAgentPanel(host: StudioPanelHost, panelEl: HTMLElement): v
   const body = document.createElement('div');
   body.className = 'agent-panel-body';
 
+  const STATUS_LABELS: Record<StudioPanelHost['liveStatus'], string> = {
+    connected: 'Connected',
+    disconnected: 'Disconnected',
+    closed: 'Connection closed',
+    error: 'Connection error',
+  };
   const statusLine = document.createElement('div');
   statusLine.className = 'agent-status-line';
-  statusLine.textContent = `Bridge state: ${host.liveStatus}`;
+  statusLine.textContent = STATUS_LABELS[host.liveStatus];
 
   const urlRow = document.createElement('div');
   urlRow.className = 'agent-url-row';
@@ -40,7 +46,7 @@ export function renderAgentPanel(host: StudioPanelHost, panelEl: HTMLElement): v
   urlInput.autocomplete = 'off';
   urlInput.spellcheck = false;
   urlInput.value = host.agentUrlInput;
-  urlInput.placeholder = 'ws://127.0.0.1:8787/?token=... (printed by astrolabe-mcp)';
+  urlInput.placeholder = 'ws://127.0.0.1:8787/?token=...';
   urlInput.onchange = () => {
     host.agentUrlInput = urlInput.value.trim();
   };
@@ -154,14 +160,14 @@ export function renderAgentPanel(host: StudioPanelHost, panelEl: HTMLElement): v
   const history = host.store.getHistoryEntries();
   const logTitle = document.createElement('div');
   logTitle.className = 'insp-label';
-  logTitle.textContent = `History & Agent Log (${history.length})`;
+  logTitle.textContent = history.length > 0 ? `Activity (${history.length})` : 'Activity';
   const logList = document.createElement('div');
   logList.id = 'agent-activity-log';
   logList.className = 'agent-log-list';
   if (history.length === 0 && host.agentLog.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'agent-log-empty';
-    empty.textContent = 'No transactions recorded yet.';
+    empty.textContent = 'No edits yet.';
     logList.appendChild(empty);
   } else {
     for (const h of [...history].reverse().slice(0, 12)) {

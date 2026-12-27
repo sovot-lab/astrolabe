@@ -129,7 +129,8 @@ export function clampRdbMagnitude(v: number): number {
 export function hasCustomEncounter(c: EncounterComponent): boolean {
   return (
     c.hp !== undefined || c.damageMin !== undefined || c.damageMax !== undefined || c.speed !== undefined || Boolean(c.respawn) ||
-    (c.customTags?.length ?? 0) > 0 || c.behavior !== undefined || c.dropsKeyId !== undefined || c.patrolPathId !== undefined || c.displayName !== undefined
+    (c.customTags?.length ?? 0) > 0 || c.behavior !== undefined || c.aggroRadius !== undefined || (c.dropsGold ?? 0) > 0 ||
+    c.dropsKeyId !== undefined || c.patrolPathId !== undefined || c.displayName !== undefined
   );
 }
 

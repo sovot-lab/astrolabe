@@ -105,6 +105,8 @@ export class AssetSource {
   private politicMap: PakMap | null = null;
   private sndArchive: DaggerSndArchive | null = null;
   private dungeons: DungeonRecord[] = [];
+  private dungeonSummaries: ClassicDungeonSummary[] = [];
+  private availableArch3dCache = new WeakMap<readonly ClassicArch3dPropDef[], VerifiedArch3dProp[]>();
   private palette: Palette = createDefaultPalette();
   private textureArchives = new Map<number, Promise<Uint8Array | null>>();
   private decodedTextures = new Map<string, RgbaImage>();
@@ -281,13 +283,24 @@ export class AssetSource {
     this.politicMap = null;
     this.sndArchive = null;
     this.dungeons = [];
+    this.dungeonSummaries = [];
+    this.availableArch3dCache = new WeakMap();
     if (mapsBytes) {
       try {
         this.mapsBsa = parseBsaArchive(mapsBytes);
         this.dungeons = readDungeons(this.mapsBsa);
+        this.dungeonSummaries = this.dungeons.map((d) => ({
+          name: d.name || `Dungeon #${d.locationId}`,
+          regionIndex: d.regionIndex,
+          regionName: REGION_NAMES[d.regionIndex] ?? `Region ${d.regionIndex}`,
+          locationIndex: d.locationIndex,
+          locationId: d.locationId,
+          blockCount: d.blocks.length,
+        }));
       } catch {
         this.mapsBsa = null;
         this.dungeons = [];
+        this.dungeonSummaries = [];
       }
     }
     if (woodsBytes) {
@@ -370,14 +383,7 @@ export class AssetSource {
   }
 
   listClassicDungeons(): ClassicDungeonSummary[] {
-    return this.dungeons.map((d) => ({
-      name: d.name || `Dungeon #${d.locationId}`,
-      regionIndex: d.regionIndex,
-      regionName: REGION_NAMES[d.regionIndex] ?? `Region ${d.regionIndex}`,
-      locationIndex: d.locationIndex,
-      locationId: d.locationId,
-      blockCount: d.blocks.length,
-    }));
+    return this.dungeonSummaries;
   }
 
   getWoodsFile(): WoodsFile | null {
@@ -512,12 +518,14 @@ export class AssetSource {
     if (!this.arch3dBsa) {
       return curated.map((c) => ({ ...c, thumbArchive: 74, thumbRecord: 2 }));
     }
+    const cached = this.availableArch3dCache.get(curated);
+    if (cached) return cached;
     const found: VerifiedArch3dProp[] = [];
     const seen = new Set<number>();
     for (const c of curated) {
       if (!this.arch3dBsa.recordById(c.modelId)) continue;
       seen.add(c.modelId);
-      const sm = this.getArch3dMesh(c.modelId)?.subMeshes[0];
+      const sm = this.decodedMeshes.get(c.modelId)?.subMeshes[0];
       found.push({
         ...c,
         thumbArchive: sm?.textureArchive ?? 74,
@@ -528,7 +536,7 @@ export class AssetSource {
       for (const e of this.arch3dBsa.entries) {
         if (seen.has(e.id) || e.id <= 0) continue;
         seen.add(e.id);
-        const sm = this.getArch3dMesh(e.id)?.subMeshes[0];
+        const sm = this.decodedMeshes.get(e.id)?.subMeshes[0];
         found.push({
           modelId: e.id,
           label: `ARCH3D #${e.id}`,
@@ -540,6 +548,7 @@ export class AssetSource {
         if (found.length >= 16) break;
       }
     }
+    this.availableArch3dCache.set(curated, found);
     return found;
   }
 

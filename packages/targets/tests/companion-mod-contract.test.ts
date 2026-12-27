@@ -34,7 +34,7 @@ const VECTOR_FIELDS: Record<string, string> = {
 const NOT_APPLIED = new Set([
   ...['actionFlag', 'triggerFlag', 'sourceBlockKey', 'targetBlockKey'].map((f) => `action-links.crossBlockActionLinks.${f}`),
   ...['ambient-sounds.ambientSounds.soundName', 'ambient-zones.ambientZones.falloffMeters', 'ambient-zones.ambientZones.fogOverride.excludeSky'],
-  ...['behavior', 'customTags', 'levelTier'].map((f) => `custom-encounters.encounters.${f}`),
+  ...['aggroRadius', 'behavior', 'customTags', 'dropsGold', 'levelTier'].map((f) => `custom-encounters.encounters.${f}`),
   ...['damageElement', 'flowUv', 'fogColor', 'swimmable'].map((f) => `liquids.liquids.${f}`),
   'npcs.npcs.heightM',
   ...['bidirectional', 'buildingIndex', 'portalKind'].map((f) => `stage-links.portals.${f}`),

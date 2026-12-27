@@ -404,6 +404,12 @@ export class StageController {
       ambientSound: z.ambientSound?.trim() || undefined,
       musicTrack: z.musicTrack?.trim() || undefined,
       fogOverride: z.fogOverride ? { ...z.fogOverride, color: [...z.fogOverride.color] as Vec3 } : undefined,
+      lightOverride: z.lightOverride
+        ? {
+            ...z.lightOverride,
+            ...(z.lightOverride.ambientColor ? { ambientColor: [...z.lightOverride.ambientColor] as Vec3 } : {}),
+          }
+        : undefined,
     }));
     this.projectStore.transactStage('Update ambient zones', (draft) => {
       draft.environment.atmosphere.ambientZones = clean.length > 0 ? clean : undefined;

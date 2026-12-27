@@ -65,19 +65,13 @@ export function renderStartModal(host: StudioPanelHost, modalEl: HTMLElement): v
   headRight.append(arena2Pill, closeIcon);
   head.append(brand, headRight);
 
-  const sub = el(
-    'p',
-    'start-modal-sub',
-    'Choose a starting workspace. You can switch targets between DFU, DFO, and custom forks at any time.',
-  );
-
   const grid = el('div', 'start-action-grid');
   grid.append(
     makeActionCard(
       'start-new-blank-btn',
       'file-plus',
       'New Blank Dungeon',
-      'Start from an empty stage with zero nodes.',
+      'Start from an empty stage.',
       () => {
         host.startModalOpen = false;
         host.syncUi();
@@ -87,8 +81,8 @@ export function renderStartModal(host: StudioPanelHost, modalEl: HTMLElement): v
     makeActionCard(
       'start-open-showcase-btn',
       'archway',
-      'Open Two-Room Crypt Showcase',
-      'Load the built-in two-room dungeon and scenario sample.',
+      'Open Two-Room Crypt Sample',
+      'Load the two-room sample dungeon and scenario.',
       () => {
         host.startModalOpen = false;
         host.syncUi();
@@ -99,7 +93,7 @@ export function renderStartModal(host: StudioPanelHost, modalEl: HTMLElement): v
       'start-open-file-btn',
       'folder-open',
       'Open .astrolabe Project',
-      'Open a saved astrolabe-doc/4 project archive from disk.',
+      'Open a saved project archive from disk.',
       () => {
         host.startModalOpen = false;
         host.syncUi();
@@ -111,8 +105,8 @@ export function renderStartModal(host: StudioPanelHost, modalEl: HTMLElement): v
       'castle',
       'Browse Classic RDB / RMB',
       host.assets.connected
-        ? 'Open the Library drawer to browse classic dungeons and blocks.'
-        : 'Link your local ARENA2 folder to browse classic dungeons and blocks.',
+        ? 'Browse classic dungeons and blocks in the Library.'
+        : 'Link your ARENA2 folder to browse classic dungeons and blocks.',
       () => {
         host.startModalOpen = false;
         if (host.assets.connected) {
@@ -138,17 +132,9 @@ export function renderStartModal(host: StudioPanelHost, modalEl: HTMLElement): v
     host.aboutModalOpen = true;
     host.syncUi();
   };
-  const closeBtn = document.createElement('button');
-  closeBtn.type = 'button';
-  closeBtn.className = 'solid';
-  closeBtn.textContent = 'Close';
-  closeBtn.onclick = () => {
-    host.startModalOpen = false;
-    host.syncUi();
-  };
-  footer.append(aboutBtn, closeBtn);
+  footer.append(aboutBtn);
 
-  card.append(head, sub, grid, footer);
+  card.append(head, grid, footer);
   modalEl.appendChild(card);
   modalEl.onclick = (e) => {
     if (e.target === modalEl) {

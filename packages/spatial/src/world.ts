@@ -9,6 +9,7 @@ import {
   startingSpawn,
   type AstrolabeDocument,
   type DocNode,
+  type MeshComponent,
   type PrimComponent,
   type StageGround,
   type Vec3,
@@ -237,8 +238,9 @@ export class SpatialWorld {
       }
 
       const prim = node.components.find((c) => c.kind === 'prim') as PrimComponent | undefined;
-      if (prim) {
-        const built = buildPrimMesh(prim);
+      const meshComp = !prim ? (node.components.find((c) => c.kind === 'mesh') as MeshComponent | undefined) : undefined;
+      if ((prim || meshComp) && !node.meta?.passThrough) {
+        const built = prim ? buildPrimMesh(prim) : meshComp!;
         const rot = nodeRotationMat3(node);
         const pos: number[] = [];
         const idx: number[] = [];
@@ -271,8 +273,8 @@ export class SpatialWorld {
           indices: idxArr,
           bounds: computeBounds(posArr),
           faceIndexByTri,
-          isShellOrCeiling: prim.surface !== undefined,
-          walkOnly: prim.surface === 'ceiling',
+          isShellOrCeiling: prim ? prim.surface !== undefined : Boolean(node.meta?.walkOnlyCeiling),
+          walkOnly: prim ? prim.surface === 'ceiling' : Boolean(node.meta?.walkOnlyCeiling),
         });
       }
     }

@@ -32,11 +32,12 @@ import {
 import { nodeMotion, type NodeMotion, type NodeMotions } from './nodeMotion.ts';
 import { ACTION_DOOR_LOCK_LEVEL, activateNode, isActionChainPlaying } from './actions.ts';
 import { applyDialogueChoice, buildActiveDialogueState, type ActiveDialogueState } from './dialogue.ts';
+import { buildActiveShopState, purchaseShopItem, type ActiveShopState, type ShopPurchaseResult } from './shop.ts';
 import { evaluatePlayerLiquidState, type LiquidState } from './liquids.ts';
 import { evaluateAmbientZones, type ActiveAmbientZoneState } from './ambientZones.ts';
 import { buildQuestJournalState } from './questJournal.ts';
 import { executeDelayedScriptRule, fireScriptRules } from './scripts.ts';
-import { countMatchingItems, describeItemRequirement, resolveItemRequirement, type SimInventoryItem } from './itemMatch.ts';
+import { countMatchingItems, createItemsFromSpec, describeItemRequirement, resolveItemRequirement, type SimInventoryItem } from './itemMatch.ts';
 import type { KinematicsTrack, PendingDelayedScript, PortalTransitionRequest, SimulationEventRecord, SimulationHudState, TeleportRequest } from './types.ts';
 
 function pickClosestOrFirst<T extends { id: string; t: Vec3 }>(items: readonly T[], nearPos?: Vec3): T | undefined {
@@ -67,6 +68,7 @@ interface StageRuntimeState {
   lockedNodeIds: Set<string>;
   killedEncounterIds: Set<string>;
   spawnedNodeIds: Set<string>;
+  spawnedAtSec: Map<string, number>;
   firedTimers: Set<string>;
   hintedTimerRules: Set<string>;
   completedBeats: Set<string>;
@@ -93,6 +95,7 @@ function emptyStageState(): StageRuntimeState {
     lockedNodeIds: new Set(),
     killedEncounterIds: new Set(),
     spawnedNodeIds: new Set(),
+    spawnedAtSec: new Map(),
     firedTimers: new Set(),
     hintedTimerRules: new Set(),
     completedBeats: new Set(),
@@ -126,6 +129,10 @@ export class SimulationEngine {
   private readonly looseBeats = new Set<string>();
   /** Items travel with the player across stage portals, like keys. */
   readonly inventory: SimInventoryItem[] = [];
+  /** Gold travels with the player across stage portals. */
+  playerGold = 0;
+  /** Per-merchant purchased item counts (`npcNodeId:itemId`). */
+  readonly purchasedShopCounts = new Map<string, number>();
   private readonly stageStates = new Map<string, StageRuntimeState>();
   private stageIdValue = DEFAULT_SIMULATION_STAGE_ID;
   readonly eventLog: SimulationEventRecord[] = [];
@@ -133,6 +140,7 @@ export class SimulationEngine {
 
   activeMessage: string | null = null;
   activeDialogue: ActiveDialogueState | null = null;
+  activeShop: ActiveShopState | null = null;
   messageTimerSec = 0;
   nearestInteractable: { nodeId: string; prompt: string; locked?: boolean; unlockable?: boolean } | null = null;
   private damageFlashSec = 0;
@@ -234,6 +242,24 @@ export class SimulationEngine {
     return this.current.spawnedNodeIds;
   }
 
+  onNodeSpawned = (nodeId: string): void => {
+    if (!this.current.spawnedAtSec.has(nodeId)) {
+      this.current.spawnedAtSec.set(nodeId, this.current.stageElapsedSec);
+    }
+  };
+
+  addGold = (amount: number): void => {
+    const whole = Math.round(amount);
+    if (Number.isFinite(whole) && whole !== 0) {
+      this.playerGold = Math.max(0, this.playerGold + whole);
+    }
+  };
+
+  spawnNode = (nodeId: string): void => {
+    this.spawnedNodeIds.add(nodeId);
+    this.onNodeSpawned(nodeId);
+  };
+
   get firedTimers(): Set<string> {
     return this.current.firedTimers;
   }
@@ -294,15 +320,17 @@ export class SimulationEngine {
     this.collectedKeys.clear();
     this.looseBeats.clear();
     this.inventory.length = 0;
+    this.playerGold = 0;
+    this.purchasedShopCounts.clear();
     this.stageStates.clear();
     this.stageIdValue = DEFAULT_SIMULATION_STAGE_ID;
     this.eventLog.length = 0;
     this.messages.length = 0;
     this.activeMessage = null;
     this.activeDialogue = null;
+    this.activeShop = null;
     this.messageTimerSec = 0;
     this.nearestInteractable = null;
-    this.activeDialogue = null;
     this.pendingPortal = null;
     this.pendingTeleport = null;
     this.teleportCooldownSec = 0;
@@ -331,6 +359,7 @@ export class SimulationEngine {
     state.trapCooldowns.clear();
     this.nearestInteractable = null;
     this.activeDialogue = null;
+    this.activeShop = null;
     this.pendingPortal = null;
     this.pendingTeleport = null;
     this.teleportCooldownSec = 0;
@@ -580,7 +609,9 @@ export class SimulationEngine {
         const pathNode = doc.nodes[enc.patrolPathId];
         const wp = pathNode?.components.find((c) => c.kind === 'waypointPath') as WaypointPathComponent | undefined;
         if (!wp || wp.points.length < 2) continue;
-        const sampled = sampleWaypointPatrol(wp, this.patrolTimeSec);
+        const spawnedAt = this.current.spawnedAtSec.get(node.id);
+        const routeTime = spawnedAt !== undefined ? Math.max(0, this.current.stageElapsedSec - spawnedAt) : this.patrolTimeSec;
+        const sampled = sampleWaypointPatrol(wp, routeTime);
         this.nodeAnimOffsets.set(node.id, [
           sampled[0] - node.t[0],
           sampled[1] - node.t[1],
@@ -624,7 +655,11 @@ export class SimulationEngine {
         if (comp.kind === 'trigger') {
           const trig = comp as TriggerComponent;
           const isRepeatingTrap = trig.action.kind === 'trap' && (trig.action.duration ?? 0) > 0;
-          if (trig.action.kind === 'trap' && this.playerHp <= 0) continue;
+          if (trig.action.kind === 'trap') {
+            if (this.playerHp <= 0) continue;
+            const disarmId = trig.action.targetNodeId;
+            if (disarmId && (this.activatedNodeIds.has(disarmId) || this.killedEncounterIds.has(disarmId))) continue;
+          }
           if (isRepeatingTrap) {
             if (flyMode || this.current.trapCooldowns.has(node.id)) continue;
           } else if (this.triggeredIds.has(node.id)) {
@@ -654,20 +689,22 @@ export class SimulationEngine {
               : undefined;
           if (teleportTarget) {
             const isWalkTrigger = al.triggerFlag === 0x01 || al.triggerFlag === 0x03;
+            const alKey = typeof node.meta?.keyId === 'string' ? node.meta.keyId : undefined;
             if (isWalkTrigger && this.teleportCooldownSec <= 0 && dyFoot <= 1.8 && dist2D <= 1.35) {
-              const lock = this.checkNodeLock(node.id, { lockLevel: al.lockLevel });
+              const lock = this.checkNodeLock(node.id, { keyId: alKey, lockLevel: al.lockLevel });
               if (lock.ok) {
                 this.triggerTeleportAction(doc, node, teleportTarget, lock.usedKey);
                 continue;
               }
             }
             if (dyFoot <= 2.4 && dist2D <= 3.5 && (!bestInteract || dist2D < bestInteract.dist)) {
-              const lp = this.formatLockPrompt(node.id, 'Teleport ->', teleportTarget.name, { lockLevel: al.lockLevel });
+              const lp = this.formatLockPrompt(node.id, 'Teleport ->', teleportTarget.name, { keyId: alKey, lockLevel: al.lockLevel });
               bestInteract = { nodeId: node.id, prompt: lp.prompt, dist: dist2D, locked: lp.locked, unlockable: lp.unlockable };
             }
-          } else if (dyFoot <= 2.4 && dist2D <= 3.5 && !this.activatedNodeIds.has(node.id)) {
+          } else if (dyFoot <= 2.4 && dist2D <= 3.5 && !this.activatedNodeIds.has(node.id) && node.meta?.switchOnly !== true) {
             if (!bestInteract || dist2D < bestInteract.dist) {
-              const lp = this.formatLockPrompt(node.id, 'Activate', al.label ?? node.name, { lockLevel: al.lockLevel });
+              const alKey = typeof node.meta?.keyId === 'string' ? node.meta.keyId : undefined;
+              const lp = this.formatLockPrompt(node.id, 'Activate', al.label ?? node.name, { keyId: alKey, lockLevel: al.lockLevel });
               bestInteract = { nodeId: node.id, prompt: lp.prompt, dist: dist2D, locked: lp.locked, unlockable: lp.unlockable };
             }
           }
@@ -687,6 +724,16 @@ export class SimulationEngine {
           if (npcDyFoot <= 2.4 && npcDist2D <= NPC_INTERACT_RANGE_M && (!bestInteract || npcDist2D < bestInteract.dist)) {
             const prompt = this.itemDeliveryPrompt(doc, node.id, flat.npcProfile.name) ?? `Talk to ${flat.npcProfile.name}`;
             bestInteract = { nodeId: node.id, prompt, dist: npcDist2D };
+          }
+        }
+      }
+      if (!flyMode && dyFoot <= 2.4 && dist2D <= 3.5 && !this.activatedNodeIds.has(node.id)) {
+        const hasClaimed = node.components.some((c) => c.kind === 'loot' || c.kind === 'actionLink' || c.kind === 'portalLink' || (c.kind === 'flat' && c.npcProfile));
+        if (!hasClaimed) {
+          const isSwitch = Object.values(doc.nodes).some((r) => r.components.some((rc) => rc.kind === 'scriptRule' && rc.triggerEvent === 'onInteract' && rc.sourceNodeId === node.id));
+          if (isSwitch && (!bestInteract || dist2D < bestInteract.dist)) {
+            const swLabel = typeof node.meta?.switchLabel === 'string' ? node.meta.switchLabel : `Use ${node.name}`;
+            bestInteract = { nodeId: node.id, prompt: swLabel, dist: dist2D };
           }
         }
       }
@@ -728,8 +775,12 @@ export class SimulationEngine {
         fireScriptRules(doc, this, 'onKeyUsed', targetId);
       }
     }
-    if (trig.action.kind === 'trap' && this.playerHp <= 0) {
-      return 'Player is already at 0 HP.';
+    if (trig.action.kind === 'trap') {
+      if (this.playerHp <= 0) return 'Player is already at 0 HP.';
+      const disarmId = trig.action.targetNodeId;
+      if (disarmId && (this.activatedNodeIds.has(disarmId) || this.killedEncounterIds.has(disarmId))) {
+        return `Trap ${node?.name ?? nodeId} is disarmed.`;
+      }
     }
     const isRepeatingTrap = trig.action.kind === 'trap' && (trig.action.duration ?? 0) > 0;
     if (isRepeatingTrap) {
@@ -778,13 +829,23 @@ export class SimulationEngine {
       }
       const usedKey = lock.usedKey;
       this.activatedNodeIds.add(node.id);
-      let msg: string;
+      const rewards: string[] = [];
       if (loot.grantsKeyId) {
         this.collectedKeys.add(loot.grantsKeyId);
-        msg = `Collected key '${loot.grantsKeyId}' from ${loot.containerName}.`;
-      } else {
-        msg = `Searched ${loot.containerName} (${loot.lootTable}).`;
+        rewards.push(`key '${loot.grantsKeyId}'`);
       }
+      if (loot.grantsItem) {
+        const created = createItemsFromSpec(loot.grantsItem, `loot:${node.id}:${this.eventLog.length}`);
+        this.inventory.push(...created);
+        rewards.push(...created.map((c) => c.name));
+      }
+      if (typeof loot.grantsGold === 'number' && loot.grantsGold > 0) {
+        this.addGold(loot.grantsGold);
+        rewards.push(`${Math.round(loot.grantsGold)}g`);
+      }
+      const msg = rewards.length > 0
+        ? `Collected ${rewards.join(', ')} from ${loot.containerName}.`
+        : `Searched ${loot.containerName} (${loot.lootTable}).`;
       this.setMessage(msg);
       this.messages.push(msg);
       this.eventLog.push({ timeSec: Number(this.elapsedSec.toFixed(3)), event: 'loot', nodeId: node.id, value: msg });
@@ -799,7 +860,8 @@ export class SimulationEngine {
 
     const al = node.components.find((c) => c.kind === 'actionLink') as ActionLinkComponent | undefined;
     if (al) {
-      const lock = this.checkNodeLock(node.id, { lockLevel: al.lockLevel });
+      const alKey = typeof node.meta?.keyId === 'string' ? node.meta.keyId : undefined;
+      const lock = this.checkNodeLock(node.id, { keyId: alKey, lockLevel: al.lockLevel });
       if (!lock.ok) {
         this.setMessage(`Locked mechanism (${node.name}). ${lock.message}`);
         return false;
@@ -814,6 +876,7 @@ export class SimulationEngine {
         return true;
       }
 
+      if (node.meta?.switchOnly === true) return false;
       if (isActionChainPlaying(doc, this, node.id)) return false;
       activateNode(doc, this, node.id, { pull: true });
 
@@ -870,7 +933,7 @@ export class SimulationEngine {
     const flat = node.components.find((c) => c.kind === 'flat') as FlatComponent | undefined;
     if (flat?.npcProfile) {
       if (flat.npcProfile.dialogueNodes && flat.npcProfile.dialogueNodes.length > 0) {
-        const evalState = { collectedKeys: this.collectedKeys, completedBeats: this.beatsFor(doc), inventory: this.inventory };
+        const evalState = { collectedKeys: this.collectedKeys, completedBeats: this.beatsFor(doc), inventory: this.inventory, playerGold: this.playerGold };
         let dlg = buildActiveDialogueState(node.id, flat.npcProfile, undefined, evalState);
         this.activeDialogue = dlg;
         const text = dlg ? `${flat.npcProfile.name}: ${dlg.text}` : `${flat.npcProfile.name} nods silently.`;
@@ -882,6 +945,11 @@ export class SimulationEngine {
         evalState.completedBeats = this.beatsFor(doc);
         dlg = buildActiveDialogueState(node.id, flat.npcProfile, undefined, evalState);
         this.activeDialogue = dlg;
+        return true;
+      }
+      if (flat.npcProfile.shopProfile) {
+        fireScriptRules(doc, this, 'onInteract', node.id);
+        this.openShop(doc, node.id);
         return true;
       }
       const lines = selectNpcDialogueLines(flat.npcProfile, {
@@ -905,6 +973,17 @@ export class SimulationEngine {
       return true;
     }
 
+    const switchFired = Object.values(doc.nodes).some((r) => r.components.some((rc) => rc.kind === 'scriptRule' && rc.triggerEvent === 'onInteract' && rc.sourceNodeId === node.id));
+    if (switchFired) {
+      this.activatedNodeIds.add(node.id);
+      const swLabel = typeof node.meta?.switchLabel === 'string' ? node.meta.switchLabel : `Used ${node.name}.`;
+      this.setMessage(swLabel);
+      this.messages.push(swLabel);
+      this.eventLog.push({ timeSec: Number(this.elapsedSec.toFixed(3)), event: 'interact', nodeId: node.id, value: swLabel });
+      fireScriptRules(doc, this, 'onInteract', node.id);
+      return true;
+    }
+
     return false;
   }
 
@@ -916,6 +995,35 @@ export class SimulationEngine {
   /** Closes any active branching NPC dialogue overlay. */
   closeDialogue(): void {
     this.activeDialogue = null;
+  }
+
+  /** Opens a merchant NPC's shop overlay (showing locked state if its key or beat is unmet). */
+  openShop = (doc: AstrolabeDocument, npcNodeId: string): boolean => {
+    const npcNode = doc.nodes[npcNodeId];
+    const flat = npcNode?.components.find((c) => c.kind === 'flat') as FlatComponent | undefined;
+    if (!flat?.npcProfile?.shopProfile) return false;
+    const state = buildActiveShopState(npcNodeId, flat.npcProfile, {
+      collectedKeys: this.collectedKeys,
+      completedBeats: this.beatsFor(doc),
+      playerGold: this.playerGold,
+      purchasedShopCounts: this.purchasedShopCounts,
+    });
+    this.activeShop = state;
+    if (state && !state.unlocked && state.lockedReason) {
+      this.setMessage(state.lockedReason, 4.0);
+      this.messages.push(state.lockedReason);
+    }
+    return Boolean(state);
+  };
+
+  /** Purchases one item from the currently open merchant shop. */
+  buyShopItem(doc: AstrolabeDocument, itemId: string): ShopPurchaseResult {
+    return purchaseShopItem(doc, this, itemId);
+  }
+
+  /** Closes any open merchant shop overlay. */
+  closeShop(): void {
+    this.activeShop = null;
   }
 
   /** The document as this run shows it, with spawned hidden encounters visible. */
@@ -958,9 +1066,14 @@ export class SimulationEngine {
       droppedKey = enc.dropsKeyId;
       this.collectedKeys.add(droppedKey);
     }
+    const droppedGold = typeof enc.dropsGold === 'number' && enc.dropsGold > 0 ? Math.round(enc.dropsGold) : 0;
+    if (droppedGold > 0) this.addGold(droppedGold);
 
-    const msg = droppedKey
-      ? `Defeated ${enc.displayName ?? enc.enemyName} (dropped key '${droppedKey}').`
+    const extras: string[] = [];
+    if (droppedKey) extras.push(`dropped key '${droppedKey}'`);
+    if (droppedGold > 0) extras.push(`+${droppedGold}g`);
+    const msg = extras.length > 0
+      ? `Defeated ${enc.displayName ?? enc.enemyName} (${extras.join(', ')}).`
       : `Defeated ${enc.displayName ?? enc.enemyName}.`;
     this.setMessage(msg, 5.0);
     this.messages.push(msg);
@@ -1191,6 +1304,12 @@ export class SimulationEngine {
       canSimulateTrigger: hasUnfiredTrigger,
       playerHp: this.playerHp,
       playerMaxHp: this.playerMaxHp,
+      playerGold: this.playerGold,
+      inventory: this.inventory.map((it) => ({
+        name: it.name,
+        count: Math.max(1, it.count ?? 1),
+        ...(it.itemId ? { itemId: it.itemId } : {}),
+      })),
       activeCombatant: combatHud.activeCombatant,
       canAttack: combatHud.canAttack,
       inLiquid: this.currentLiquid ? { ...this.currentLiquid } : null,
@@ -1206,6 +1325,7 @@ export class SimulationEngine {
           }
         : null,
       activeDialogue: this.activeDialogue,
+      activeShop: this.activeShop,
       questJournal: buildQuestJournalState(doc, this.beatsFor(doc), this.collectedKeys),
     };
   }

@@ -277,7 +277,14 @@ describe('Wave F: flow graph, ambient zones, engine zone state, and target lower
     };
 
     // Outside everything and empty input.
-    expect(evaluateAmbientZones([], [0, 0, 0])).toEqual({ zoneKeys: [], primaryKey: null, weight: 0, fogOverride: null });
+    expect(evaluateAmbientZones([], [0, 0, 0])).toEqual({
+      zoneKeys: [],
+      primaryKey: null,
+      weight: 0,
+      fogOverride: null,
+      lightOverride: null,
+      lightWeight: 0,
+    });
     expect(evaluateAmbientZones([boxZone], [10.01, 0, 0]).primaryKey).toBeNull();
 
     // Hard step when falloffMeters is omitted (default 0).

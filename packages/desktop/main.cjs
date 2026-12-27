@@ -6,7 +6,7 @@
 // and every non-local/non-loopback request is cancelled.
 
 const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, session } = require('electron');
-const { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, writeFileSync } = require('node:fs');
+const { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } = require('node:fs');
 const os = require('node:os');
 const { randomUUID } = require('node:crypto');
 const fs = require('node:fs/promises');
@@ -490,7 +490,7 @@ function registerPlatformIpc() {
     return inspectAnyForkDir(root, FORK_FS);
   });
 
-  const trustStore = new TrustedForkExecution(path.join(app.getPath('userData'), TRUST_FILE), { readFileSync, writeFileSync, renameSync, mkdirSync });
+  const trustStore = new TrustedForkExecution(path.join(app.getPath('userData'), TRUST_FILE), { readFileSync, writeFileSync, renameSync, mkdirSync, rmSync });
   trustStore.load();
   const forkTrust = createTrustGate(trustStore, NON_INTERACTIVE ? null : async (plan) => {
     const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0];

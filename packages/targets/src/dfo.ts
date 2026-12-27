@@ -177,7 +177,7 @@ export const dfoTarget: TargetProfile = {
       }
       case 'encounter': {
         const hasCustom = hasCustomEncounter(component);
-        encounters.push({ nodeId: node.id, position: node.t, enemyId: component.enemyId, enemyName: component.displayName ?? component.enemyName, count: component.count, levelTier: component.levelTier, respawn: Boolean(component.respawn), hp: component.hp ?? null, damageMin: component.damageMin ?? null, damageMax: component.damageMax ?? null, speed: component.speed ?? null, behavior: component.behavior ?? 'guard', patrolPathId: component.patrolPathId ?? null, dropsKeyId: component.dropsKeyId ?? null, customTags: component.customTags ?? [] });
+        encounters.push({ nodeId: node.id, position: node.t, enemyId: component.enemyId, enemyName: component.displayName ?? component.enemyName, count: component.count, levelTier: component.levelTier, respawn: Boolean(component.respawn), hp: component.hp ?? null, damageMin: component.damageMin ?? null, damageMax: component.damageMax ?? null, speed: component.speed ?? null, behavior: component.behavior ?? 'guard', aggroRadius: component.aggroRadius ?? null, dropsGold: component.dropsGold ?? null, patrolPathId: component.patrolPathId ?? null, dropsKeyId: component.dropsKeyId ?? null, customTags: component.customTags ?? [] });
         if (hasCustom) {
           diagnostics.push(makeDiag('info', node, componentIndex, 'adapted', 'DFO_CUSTOM_MONSTER_METADATA', `Custom monster overrides on '${component.displayName ?? component.enemyName}' saved in dfo/scenario.json (classic RDB carries base mobile ID #${component.enemyId}).`));
         }

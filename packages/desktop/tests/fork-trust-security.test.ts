@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { Worker } from 'node:worker_threads';
@@ -14,7 +14,7 @@ const WORKER_PATH = path.resolve(__dirname, '../src/forkTerrainWorker.mjs');
 const REAL = { realpathSync: realpathSync.native, platform: process.platform };
 const FS = { existsSync, readFileSync: (p: string, enc?: 'utf8') => readFileSync(p, enc), platform: process.platform, realpathSync: realpathSync.native };
 const PLAN_DEPS = { ...REAL, existsSync, readFileSync: (p: string) => readFileSync(p) };
-const STORE_FS = { readFileSync: (p: string, enc: 'utf8') => readFileSync(p, enc), writeFileSync, renameSync, mkdirSync };
+const STORE_FS = { readFileSync: (p: string, enc: 'utf8') => readFileSync(p, enc), writeFileSync, renameSync, mkdirSync, rmSync };
 const made: string[] = [];
 const links: string[] = [];
 
@@ -261,5 +261,25 @@ describe('desktop packaging', () => {
     expect(policy.asarUnpackedDir('C:\\Apps\\Astrolabe\\resources\\app.asar')).toBe('C:\\Apps\\Astrolabe\\resources\\app.asar.unpacked');
     expect(policy.asarUnpackedDir('/opt/astrolabe/resources/app.asar/src')).toBe('/opt/astrolabe/resources/app.asar.unpacked/src');
     expect(policy.asarUnpackedDir('/repo/packages/desktop')).toBe('/repo/packages/desktop');
+  });
+
+  it('writes trusted-forks.json via a random exclusive temp file without touching a planted .tmp link', () => {
+    const userData = scratch('trust-atomic');
+    const trustFile = path.join(userData, 'trusted-forks.json');
+    const outside = path.join(userData, 'outside.txt');
+    writeFileSync(outside, 'keep');
+    linkSync(outside, `${trustFile}.tmp`);
+
+    const fork = scratch('trust-fork');
+    writeManifestFork(fork);
+    const plan = buildExecutionPlan(fork, inspectAnyForkDir(fork, FS), PLAN_DEPS);
+    expect(plan).not.toBeNull();
+    const store = new TrustedForkExecution(trustFile, STORE_FS);
+    store.approve(plan);
+
+    expect(readFileSync(outside, 'utf8')).toBe('keep');
+    expect(JSON.parse(readFileSync(trustFile, 'utf8')).entries).toHaveLength(1);
+    const leftover = readdirSync(userData).filter((n) => n !== 'trusted-forks.json.tmp' && n.startsWith('trusted-forks.json.') && n.endsWith('.tmp'));
+    expect(leftover).toEqual([]);
   });
 });

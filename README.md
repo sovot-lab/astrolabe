@@ -60,7 +60,7 @@ Run `Astrolabe-Setup-0.1.0.exe` from the Releases page on Windows x64, or build 
 Astrolabe opens on an empty dungeon grid titled `Untitled Dungeon`. If your previous session had unsaved changes, a recovery bar lets you restore them. Click the **Astrolabe** button in the top bar to open the Start Screen and switch to another starting point:
 
 - New Blank Dungeon starts an empty stage with zero nodes.
-- Open Two-Room Crypt Showcase loads the built-in two-room sample dungeon and scenario.
+- Open Two-Room Crypt Sample loads the built-in two-room sample dungeon and scenario.
 - Open .astrolabe Project opens a saved `astrolabe-doc/4` archive from disk.
 - Browse Classic RDB / RMB opens classic Daggerfall dungeons and blocks once `ARENA2` is linked.
 

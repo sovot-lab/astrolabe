@@ -45,9 +45,13 @@ export function renderLensCard(host: StudioPanelHost, lensEl: HTMLElement): void
       warnSq.setAttribute('aria-hidden', 'true');
       pillBtn.appendChild(warnSq);
     }
-    const statusText = hasAttention
-      ? `${res.label} · ${res.summary.adaptedCount} adapted`
-      : `${res.label} · ${res.summary.nativeCount} native · ${res.summary.unsupportedCount} drops`;
+    const isBlank =
+      res.summary.nativeCount === 0 && res.summary.adaptedCount === 0 && res.summary.unsupportedCount === 0;
+    const statusText = isBlank
+      ? res.label
+      : hasAttention
+        ? `${res.label} · ${res.summary.adaptedCount} adapted`
+        : `${res.label} · ${res.summary.nativeCount} native · ${res.summary.unsupportedCount} drops`;
     pillBtn.append(
       el('span', 'lens-pill-title', statusText),
       createIcon('chevron-down', 13, 'lens-pill-chev'),
@@ -63,7 +67,7 @@ export function renderLensCard(host: StudioPanelHost, lensEl: HTMLElement): void
   const head = el('div', 'lens-head');
   const titleWrap = el('div', 'drawer-head-left');
   titleWrap.append(
-    el('span', 'lens-title', `${res.label} Lens`),
+    el('span', 'lens-title', res.label),
     el('span', 'lens-meta-inline', `· ${res.summary.adaptedCount} adapted`),
   );
   const collapseBtn = createIconButton('chevron-down', {
@@ -91,11 +95,11 @@ export function renderLensCard(host: StudioPanelHost, lensEl: HTMLElement): void
     const warnHead = el('div', 'lens-warn-head');
     const warnSq = el('span', 'lens-warn-sq');
     warnSq.setAttribute('aria-hidden', 'true');
-    warnHead.append(warnSq, document.createTextNode('TRIGGER GRID DELTA'));
+    warnHead.append(warnSq, document.createTextNode('Trigger grid snap'));
     const readout = el(
       'div',
       'lens-mono-readout',
-      `${trigEntry.areaFromM2.toFixed(2)} -> ${trigEntry.areaToM2.toFixed(2)} m² (authored vs ${res.target.toUpperCase()} classic grid).`,
+      `${trigEntry.areaFromM2.toFixed(2)} → ${trigEntry.areaToM2.toFixed(2)} m² (authored vs ${res.target.toUpperCase()} classic grid).`,
     );
     diffBox.append(warnHead, readout);
   } else {

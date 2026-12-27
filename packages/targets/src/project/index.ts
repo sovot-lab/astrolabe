@@ -16,3 +16,4 @@ export * from './questSite.ts';
 export * from './startMarker.ts';
 export * from './hiddenNotice.ts';
 export * from './lootNotice.ts';
+export * from './exteriorMeshRmb.ts';

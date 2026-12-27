@@ -13,5 +13,6 @@ export * from './flowGraph.ts';
 export * from './ambientZones.ts';
 export * from './playability.ts';
 export * from './dialogue.ts';
+export * from './shop.ts';
 export * from './questJournal.ts';
 export * from './grantedKeys.ts';

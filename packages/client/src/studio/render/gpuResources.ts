@@ -60,6 +60,8 @@ export interface MeshUniforms {
   uCamPos: WebGLUniformLocation | null;
   uFocusY: WebGLUniformLocation | null;
   uOrbitFocus: WebGLUniformLocation | null;
+  uZoneAmbMult: WebGLUniformLocation | null;
+  uZoneSunMult: WebGLUniformLocation | null;
 }
 
 export interface BillboardUniforms {
@@ -83,6 +85,8 @@ export interface BillboardUniforms {
   uCamPos: WebGLUniformLocation | null;
   uFocusY: WebGLUniformLocation | null;
   uOrbitFocus: WebGLUniformLocation | null;
+  uZoneAmbMult: WebGLUniformLocation | null;
+  uZoneSunMult: WebGLUniformLocation | null;
 }
 
 export function lightingModeInt(mode: LightingMode): number {
@@ -120,6 +124,8 @@ export function queryMeshUniforms(gl: WebGL2RenderingContext, prog: WebGLProgram
     uCamPos: gl.getUniformLocation(prog, 'uCamPos'),
     uFocusY: gl.getUniformLocation(prog, 'uFocusY'),
     uOrbitFocus: gl.getUniformLocation(prog, 'uOrbitFocus'),
+    uZoneAmbMult: gl.getUniformLocation(prog, 'uZoneAmbMult'),
+    uZoneSunMult: gl.getUniformLocation(prog, 'uZoneSunMult'),
   };
 }
 
@@ -145,6 +151,8 @@ export function queryBillboardUniforms(gl: WebGL2RenderingContext, prog: WebGLPr
     uCamPos: gl.getUniformLocation(prog, 'uCamPos'),
     uFocusY: gl.getUniformLocation(prog, 'uFocusY'),
     uOrbitFocus: gl.getUniformLocation(prog, 'uOrbitFocus'),
+    uZoneAmbMult: gl.getUniformLocation(prog, 'uZoneAmbMult'),
+    uZoneSunMult: gl.getUniformLocation(prog, 'uZoneSunMult'),
   };
 }
 
@@ -342,7 +350,7 @@ export function collectPointLights(
   doc: AstrolabeDocument,
   refPos: Vec3,
   lightingMode: LightingMode,
-  flickerOpts?: { timeSec: number; reducedMotion?: boolean },
+  flickerOpts?: { timeSec: number; reducedMotion?: boolean; boostIntensity?: number },
 ): { count: number; posArr: Float32Array; colArr: Float32Array } {
   const candidates: Array<{ distSq: number; pos: Vec3; radius: number; rgb: [number, number, number]; intensity: number }> = [];
   const flickerActive = lightingMode === 'torchlight' && Boolean(flickerOpts) && !flickerOpts?.reducedMotion;
@@ -354,7 +362,7 @@ export function collectPointLights(
     const dy = n.t[1] - refPos[1];
     const dz = n.t[2] - refPos[2];
     const baseRadius = Math.max(1.5, Math.min(36, lc.radius || 8));
-    const baseIntensity = lightingMode === 'torchlight' ? 1.25 : 0.72;
+    const baseIntensity = flickerOpts?.boostIntensity ?? (lightingMode === 'torchlight' ? 1.25 : 0.72);
     const fl = flickerActive ? computeTorchFlicker((flickerOpts?.timeSec ?? 0) + hashPhase(n.id), false) : null;
     candidates.push({
       distSq: dx * dx + dy * dy + dz * dz,

@@ -7,6 +7,8 @@ import {
   STAGE_WEATHER_KINDS,
   type DocNode,
   type FlatComponent,
+  type NpcShopItem,
+  type NpcShopProfile,
   type PortalLinkComponent,
   type StageSkyboxPreset,
   type StageWeatherKind,
@@ -668,9 +670,150 @@ export function buildMultiStageNodeSections(host: StudioPanelHost, sel: DocNode)
       host.syncUi();
     };
 
-    nBody.append(condList, addCondBtn, buildNpcDialogueTreeControls(host, getLatestNpc, updateNpc));
+    nBody.append(condList, addCondBtn, buildNpcDialogueTreeControls(host, getLatestNpc, updateNpc), buildNpcShopControls(host, getLatestNpc, updateNpc));
     out.push(nSec);
   }
 
   return out;
+}
+
+function buildNpcShopControls(
+  host: StudioPanelHost,
+  getLatestNpc: () => NonNullable<FlatComponent['npcProfile']>,
+  updateNpc: (patch: Partial<NonNullable<FlatComponent['npcProfile']>>, msg: string) => void,
+): HTMLElement {
+  const wrap = el('div', 'npc-tree-wrap');
+  const prof = getLatestNpc();
+  const shop = prof.shopProfile;
+  const toggleRow = document.createElement('label');
+  toggleRow.className = 'insp-check-row';
+  const toggleIn = document.createElement('input');
+  toggleIn.id = 'npc-shop-enabled-check';
+  toggleIn.type = 'checkbox';
+  toggleIn.checked = Boolean(shop);
+  toggleIn.onchange = () => {
+    if (toggleIn.checked) {
+      updateNpc({ shopProfile: { shopName: `${getLatestNpc().name}'s Shop`, stock: [] } }, 'Enable NPC merchant shop');
+    } else {
+      updateNpc({ shopProfile: undefined }, 'Disable NPC merchant shop');
+    }
+    host.syncUi();
+  };
+  toggleRow.append(toggleIn, el('span', undefined, 'Merchant Shop'));
+  wrap.appendChild(toggleRow);
+  if (!shop) return wrap;
+
+  const getShop = (): NpcShopProfile => {
+    const cur = getLatestNpc().shopProfile;
+    return cur
+      ? { ...cur, stock: cur.stock.map((s) => ({ ...s, itemSpec: { ...s.itemSpec } })) }
+      : { shopName: `${getLatestNpc().name}'s Shop`, stock: [] };
+  };
+  const patchShop = (mut: (s: NpcShopProfile) => void, msg: string) => {
+    const next = getShop();
+    mut(next);
+    updateNpc({ shopProfile: next }, msg);
+  };
+  const makeField = (label: string, value: string, placeholder: string, onChange: (v: string) => void, id?: string): HTMLElement => {
+    const f = el('label', 'npc-tree-field');
+    f.appendChild(el('span', 'field-label', label));
+    const inp = document.createElement('input');
+    if (id) inp.id = id;
+    inp.type = 'text';
+    inp.value = value;
+    inp.placeholder = placeholder;
+    inp.onchange = () => onChange(inp.value.trim());
+    f.appendChild(inp);
+    return f;
+  };
+  const makeNum = (label: string, value: number | undefined, min: number, onChange: (v: number | undefined) => void): HTMLElement => {
+    const f = el('label', 'npc-tree-field');
+    f.appendChild(el('span', 'field-label', label));
+    const inp = document.createElement('input');
+    inp.type = 'number';
+    inp.min = String(min);
+    inp.step = '1';
+    inp.value = value === undefined ? '' : String(value);
+    inp.onchange = () => {
+      const raw = inp.value.trim();
+      if (!raw) {
+        onChange(undefined);
+        return;
+      }
+      const parsed = Math.max(min, Math.round(Number(raw) || min));
+      inp.value = String(parsed);
+      onChange(parsed);
+    };
+    f.appendChild(inp);
+    return f;
+  };
+
+  const meta = el('div', 'npc-shop-stack');
+  meta.append(
+    makeField('Shop Name', shop.shopName, 'Merchant Shop', (v) => patchShop((s) => { s.shopName = v || `${getLatestNpc().name}'s Shop`; }, 'Edit shop name'), 'npc-shop-name-input'),
+    makeField('Unlock Key', shop.unlockKeyId ?? '', 'key-id', (v) => patchShop((s) => { s.unlockKeyId = v || undefined; }, 'Edit shop unlock key'), 'npc-shop-unlock-key-input'),
+    makeField('Locked Msg', shop.lockedMessage ?? '', 'Locked until quest completes', (v) => patchShop((s) => { s.lockedMessage = v || undefined; }, 'Edit shop locked message'), 'npc-shop-locked-msg-input'),
+  );
+  wrap.appendChild(meta);
+  wrap.appendChild(el('div', 'vec3-group-label', `Stock (${shop.stock.length})`));
+
+  const listEl = el('div', 'npc-tree-list');
+  shop.stock.forEach((item, idx) => {
+    const card = el('div', 'npc-tree-card');
+    card.dataset.shopItemIdx = String(idx);
+    const head = el('div', 'npc-tree-card-head');
+    head.appendChild(el('span', 'field-label', `Item #${idx + 1}`));
+    const rmBtn = document.createElement('button');
+    rmBtn.type = 'button';
+    rmBtn.className = 'solid mini-btn danger-btn';
+    rmBtn.textContent = 'Remove';
+    rmBtn.onclick = () => {
+      patchShop((s) => { s.stock.splice(idx, 1); }, 'Remove shop item');
+      host.syncUi();
+    };
+    head.appendChild(rmBtn);
+
+    const stack = el('div', 'npc-shop-stack');
+    stack.append(
+      makeField('ID', item.id, 'item-slug', (v) => patchShop((s) => { if (s.stock[idx] && v) s.stock[idx]!.id = v; }, 'Edit shop item ID')),
+      makeField('Name', item.name, 'Healing Potion', (v) => patchShop((s) => { if (s.stock[idx] && v) s.stock[idx]!.name = v; }, 'Edit shop item name')),
+      makeField('Item ID', item.itemSpec.matchMode === 'exact' ? (item.itemSpec.itemId ?? '') : '', 'exact-item-id', (v) => patchShop((s) => {
+        const cur = s.stock[idx];
+        if (!cur || !v) return;
+        cur.itemSpec = { matchMode: 'exact', itemId: v, label: cur.name, consume: false, count: 1 };
+      }, 'Edit shop item spec')),
+    );
+    const numGrid = el('div', 'npc-tree-grid');
+    numGrid.append(
+      makeNum('Price (g)', item.priceGold, 0, (v) => patchShop((s) => { if (s.stock[idx]) s.stock[idx]!.priceGold = v ?? 0; }, 'Edit shop item price')),
+      makeNum('Stock', item.stockCount, 1, (v) => patchShop((s) => { if (s.stock[idx]) s.stock[idx]!.stockCount = v; }, 'Edit shop item stock')),
+    );
+    card.append(head, stack, numGrid);
+    listEl.appendChild(card);
+  });
+
+  const addBtn = document.createElement('button');
+  addBtn.type = 'button';
+  addBtn.id = 'npc-add-shop-item-btn';
+  addBtn.className = 'solid mini-btn';
+  addBtn.textContent = 'Add Stock Item';
+  addBtn.onclick = () => {
+    patchShop((s) => {
+      let n = s.stock.length + 1;
+      let id = `item-${n}`;
+      while (s.stock.some((it) => it.id === id)) id = `item-${++n}`;
+      const newItem: NpcShopItem = {
+        id,
+        name: `Supply ${n}`,
+        priceGold: 25,
+        stockCount: 3,
+        itemSpec: { matchMode: 'exact', itemId: id, label: `Supply ${n}`, consume: false, count: 1 },
+      };
+      s.stock.push(newItem);
+    }, 'Add shop item');
+    host.syncUi();
+  };
+
+  wrap.append(listEl, addBtn);
+  return wrap;
 }

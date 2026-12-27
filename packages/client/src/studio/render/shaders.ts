@@ -39,6 +39,8 @@ uniform float uFogDensity;
 uniform vec3 uCamPos;
 uniform float uFocusY;
 uniform float uOrbitFocus;
+uniform float uZoneAmbMult;
+uniform float uZoneSunMult;
 `;
 
 /** Section-cut contour thickness (metres) and Direction 1 verdigris (#6E9C86). */
@@ -59,8 +61,8 @@ vec3 evalLights(vec3 wp, vec3 n, vec3 texRgb, vec3 tintColor, float heightMix, f
   // Cardinal separation: +Y floors, |X| walls, |Z| walls, and -Y ceilings each read at their own level.
   vec3 n2 = n * n;
   float cardinal = (n.y >= 0.0 ? n2.y * 1.0 : n2.y * 0.6) + n2.x * 0.84 + n2.z * 0.7;
-  float ambScale = uLightingMode == 1 ? 0.14 : 1.0;
-  float dirScale = uLightingMode == 1 ? 0.12 : 0.55;
+  float ambScale = (uLightingMode == 1 ? 0.14 : 1.0) * uZoneAmbMult;
+  float dirScale = (uLightingMode == 1 ? 0.12 : 0.55) * uZoneSunMult;
   vec3 heightCue = mix(vec3(0.86, 0.91, 1.0), vec3(1.05, 0.99, 0.92), heightMix);
 
   vec3 lVec = uLightPos - wp;
@@ -70,7 +72,8 @@ vec3 evalLights(vec3 wp, vec3 n, vec3 texRgb, vec3 tintColor, float heightMix, f
   float torch = clamp(1.0 - dist / torchRadius, 0.0, 1.0);
   torch = torch * torch * max(dot(n, normalize(lVec)), 0.2);
   // The eye-level torch fill belongs to the Walk Mode player; orbit views drop it.
-  float focusFill = uOrbitFocus > 0.5 ? 0.0 : (uLightingMode == 1 ? 0.42 * torchF : 0.55);
+  float zoneFillScale = uZoneAmbMult < 0.75 ? mix(0.22, 1.0, clamp(uZoneAmbMult / 0.75, 0.0, 1.0)) : 1.0;
+  float focusFill = uOrbitFocus > 0.5 ? 0.0 : (uLightingMode == 1 ? 0.42 * torchF : 0.55 * zoneFillScale);
   vec3 torchTint = uLightingMode == 1
     ? mix(vec3(1.0, 0.66, 0.32), vec3(1.0, 0.78, 0.44), clamp((torchF - 0.9) * 5.0, 0.0, 1.0))
     : vec3(1.0, 0.72, 0.38);

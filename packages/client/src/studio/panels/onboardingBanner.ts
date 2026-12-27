@@ -15,7 +15,7 @@ export function renderArena2OnboardingBanner(host: StudioPanelHost, bannerEl: HT
     el(
       'span',
       undefined,
-      'Link your local Daggerfall ARENA2 folder to browse classic dungeons, RDB/RMB blocks, and textures.',
+      'Link your ARENA2 folder to load classic Daggerfall blocks, textures, and audio.',
     ),
   );
 

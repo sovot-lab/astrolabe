@@ -41,6 +41,7 @@ export function listKeyUses(doc: AstrolabeDocument): { producers: KeyUse[]; cons
             consume(c.npcProfile!.name, ch.whenKeyId);
           }
         }
+        consume(c.npcProfile?.shopProfile?.shopName ?? c.npcProfile?.name ?? n.name, c.npcProfile?.shopProfile?.unlockKeyId);
       } else if (c.kind === 'scenarioBeat') {
         consume(c.title, c.requiredKeyId, true);
       } else if (c.kind === 'portalLink') {

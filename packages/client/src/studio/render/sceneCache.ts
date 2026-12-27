@@ -361,7 +361,7 @@ export class SceneGpuCache {
     extraDynamicIds?: ReadonlySet<string>,
   ): void {
     const getBlob = blobsGetter ?? this.blobProvider ?? undefined;
-    const targetId: TargetId = compile?.target ?? 'bunnyfall';
+    const targetId: TargetId = compile?.target ?? this.assets.activeTargetId ?? 'dfu';
     this.assets.activeTargetId = targetId;
     const forkState = this.assets.forkGround.getState(targetId);
     const textureScope = this.assets.getTextureScopeKey();

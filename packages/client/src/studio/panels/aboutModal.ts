@@ -29,7 +29,7 @@ export function renderAboutModal(host: StudioPanelHost, modalEl: HTMLElement): v
   const closeBtn = document.createElement('button');
   closeBtn.type = 'button';
   closeBtn.id = 'about-close-btn';
-  closeBtn.className = 'primary';
+  closeBtn.className = 'solid';
   closeBtn.textContent = 'Close';
   closeBtn.onclick = () => {
     host.aboutModalOpen = false;
@@ -59,7 +59,7 @@ export function renderAboutModal(host: StudioPanelHost, modalEl: HTMLElement): v
     el(
       'p',
       'about-copy',
-      'Astrolabe is free software licensed under GNU AGPL v3.0 (AGPL-3.0-only). Distributed or network-hosted modified versions must make corresponding source available under the same license; see LICENSE and NOTICE.',
+      'Distributed or network-hosted modified versions must make corresponding source available under the same license; see LICENSE and NOTICE.',
     ),
     el(
       'p',

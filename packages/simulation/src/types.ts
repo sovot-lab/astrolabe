@@ -2,6 +2,7 @@ import type { LiquidKind, PortalLinkComponent, ScriptRuleAction, ScriptRuleCompo
 import type { ActiveDialogueState } from './dialogue.ts';
 import type { SimInventoryItem } from './itemMatch.ts';
 import type { QuestJournalSnapshot } from './questJournal.ts';
+import type { ActiveShopState } from './shop.ts';
 
 export interface KinematicsTrack {
   nodeId: string;
@@ -21,7 +22,7 @@ export interface PendingDelayedScript {
 
 export interface SimulationEventRecord {
   timeSec: number;
-  event: ScriptRuleComponent['triggerEvent'] | 'loot' | 'interact' | 'kill' | 'trigger' | 'unlock' | 'portal' | 'teleport' | 'attack' | 'damage' | 'npc' | 'liquid' | 'zone';
+  event: ScriptRuleComponent['triggerEvent'] | 'loot' | 'interact' | 'kill' | 'trigger' | 'unlock' | 'portal' | 'teleport' | 'attack' | 'damage' | 'npc' | 'shop' | 'liquid' | 'zone';
   nodeId: string;
   actionType?: ScriptRuleAction['type'];
   targetNodeId?: string;
@@ -67,6 +68,8 @@ export interface SimulationHudState {
   canSimulateTrigger: boolean;
   playerHp?: number;
   playerMaxHp?: number;
+  playerGold?: number;
+  inventory?: Array<{ name: string; count: number; itemId?: string }>;
   activeCombatant?: {
     nodeId: string;
     name: string;
@@ -91,14 +94,17 @@ export interface SimulationHudState {
     fogDensity?: number;
   } | null;
   activeDialogue?: ActiveDialogueState | null;
+  activeShop?: ActiveShopState | null;
   questJournal?: QuestJournalSnapshot;
 }
 
 export interface PlaythroughStep {
-  kind: 'spawn' | 'moveTo' | 'wait' | 'interact' | 'talk' | 'kill' | 'trigger';
+  kind: 'spawn' | 'moveTo' | 'wait' | 'interact' | 'talk' | 'talkChoice' | 'buy' | 'kill' | 'trigger';
   nodeId?: string;
   pos?: Vec3;
   seconds?: number;
+  choiceIndex?: number;
+  itemId?: string;
 }
 
 export interface PlaythroughReport {
@@ -113,6 +119,7 @@ export interface PlaythroughReport {
   spawnedNodeIds: string[];
   /** The player's items when the run ends. */
   inventory?: SimInventoryItem[];
+  playerGold?: number;
   messages: string[];
   eventLog: SimulationEventRecord[];
   kinematicsFinalOffsets: Record<string, Vec3>;
@@ -129,5 +136,6 @@ export interface MultiStagePlaythroughReport {
   keysCollected: string[];
   completedBeats: string[];
   inventory?: SimInventoryItem[];
+  playerGold?: number;
   blockedPortals: Array<{ stageId: string; nodeId: string; missingKeyId: string }>;
 }

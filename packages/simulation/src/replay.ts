@@ -175,6 +175,28 @@ function runStagePlaythroughWithEngine(
     } else if (step.kind === 'talk' && step.nodeId) {
       talkToNpc(engine, doc, step.nodeId, taken);
       relocateOnTeleport();
+    } else if (step.kind === 'talkChoice' && step.nodeId) {
+      const t = doc.nodes[step.nodeId]?.t;
+      if (t) {
+        eyePos = [t[0], t[1] + 1.65, t[2]];
+        engine.step(0.05, doc, eyePos, false);
+      }
+      if (!engine.activeDialogue || engine.activeDialogue.npcNodeId !== step.nodeId) {
+        engine.interact(doc, step.nodeId);
+      }
+      engine.selectDialogueChoice(doc, step.choiceIndex ?? 0);
+      relocateOnTeleport();
+    } else if (step.kind === 'buy' && step.nodeId && step.itemId) {
+      const t = doc.nodes[step.nodeId]?.t;
+      if (t) {
+        eyePos = [t[0], t[1] + 1.65, t[2]];
+        engine.step(0.05, doc, eyePos, false);
+      }
+      if (!engine.activeShop || engine.activeShop.npcNodeId !== step.nodeId) {
+        engine.openShop(doc, step.nodeId);
+      }
+      engine.buyShopItem(doc, step.itemId);
+      engine.closeShop();
     } else if (step.kind === 'kill') {
       engine.simulateKill(doc, step.nodeId, eyePos);
     } else if (step.kind === 'trigger') {
@@ -220,6 +242,7 @@ function runStagePlaythroughWithEngine(
     triggeredIds: [...engine.triggeredIds],
     spawnedNodeIds: [...engine.spawnedNodeIds],
     inventory: engine.inventory.map((item) => ({ ...item })),
+    playerGold: engine.playerGold,
     messages: [...engine.messages],
     eventLog: [...engine.eventLog],
     kinematicsFinalOffsets,
@@ -342,6 +365,7 @@ export function simulateMultiStagePlaythrough(
     keysCollected: [...engine.collectedKeys],
     completedBeats: [...engine.completedBeats],
     inventory: engine.inventory.map((item) => ({ ...item })),
+    playerGold: engine.playerGold,
     blockedPortals,
   };
 }

@@ -88,7 +88,7 @@ export function renderTopbarPanel(host: StudioPanelHost, topbarEl: HTMLElement):
     pop.id = 'fork-add-popover';
 
     const popHead = el('div', 'tb-popover-head');
-    popHead.appendChild(el('span', undefined, 'Fork Hooks & Runtimes'));
+    popHead.appendChild(el('span', undefined, 'Game Forks'));
     const closePop = createIconButton('x', {
       title: 'Close fork menu',
       className: 'icon-btn sm',
@@ -118,7 +118,7 @@ export function renderTopbarPanel(host: StudioPanelHost, topbarEl: HTMLElement):
           return;
         }
         host.setTarget(res.registration.id);
-        host.showToast(`Hooked fork ${res.registration.shortLabel}`);
+        host.showToast(`Linked ${res.registration.shortLabel}`);
       })();
     };
     pop.appendChild(linkBtn);
@@ -207,12 +207,12 @@ export function renderTopbarPanel(host: StudioPanelHost, topbarEl: HTMLElement):
     }
 
     pop.appendChild(
-      el('div', 'fork-pop-hint', 'Reads astrolabe-fork.json (manifest, ESM worker, or CLI JSON hooks).'),
+      el('div', 'fork-pop-hint', 'Reads astrolabe-fork.json from the selected folder.'),
     );
     addForkAnchor.appendChild(pop);
     syncFocusTrap(pop, true, {
       role: 'menu',
-      ariaLabel: 'Fork Hooks and Runtimes',
+      ariaLabel: 'Game Forks',
       arrowNav: 'vertical',
       onEscape: () => {
         forkMenuOpen = false;
@@ -384,7 +384,7 @@ export function renderTopbarPanel(host: StudioPanelHost, topbarEl: HTMLElement):
     return b;
   };
 
-  const newBtn = makeActionBtn('New', 'New blank zero-node dungeon canvas', 'new-blank-dungeon-btn');
+  const newBtn = makeActionBtn('New', 'New blank dungeon', 'new-blank-dungeon-btn');
   newBtn.onclick = () => host.createNewBlankDungeon();
 
   const openBtn = makeActionBtn('Open', 'Open .astrolabe project');

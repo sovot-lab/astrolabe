@@ -94,7 +94,7 @@ describe('Wave B MCP parity: sounds, stage metadata, cross-stage copy, and batch
       textureRecord: { type: 'number' },
       lightRadius: { type: 'number' },
       lightColor: { type: 'string' },
-      encounterBehavior: { type: 'string', enum: ['guard', 'patrol', 'ambush', 'boss'] },
+      encounterBehavior: { type: 'string', enum: ['guard', 'patrol', 'ambush', 'boss', 'rush'] },
       encounterLevelTier: { type: 'number' },
       soundRadius: { type: 'number' },
       soundVolume: { type: 'number' },
@@ -438,5 +438,104 @@ describe('Wave B MCP parity: sounds, stage metadata, cross-stage copy, and batch
     })) as { ok: boolean; error: string };
     expect(conflict.ok).toBe(false);
     expect(conflict.error).toBe('REVISION_CONFLICT');
+  });
+
+  it('patches quest primitives on loot, scenarioBeat, and npcProfile via update_node_component', async () => {
+    const engine = new AstrolabeAgentEngine();
+    const addedLoot = (await engine.callTool('add_loot', {
+      containerName: 'Herb',
+      lootTable: 'artifact',
+      t: [1, 0, 1],
+    })) as { nodeId: string };
+    await engine.callTool('update_node_component', {
+      nodeId: addedLoot.nodeId,
+      componentKind: 'loot',
+      patch: {
+        grantsGold: 15,
+        grantsItem: { matchMode: 'exact', itemId: 'wild-herb', label: 'Wild Herb', count: 1, consume: true },
+      },
+    });
+    expect(engine.projectStore.activeDoc.nodes[addedLoot.nodeId]?.components[0]).toMatchObject({
+      kind: 'loot',
+      grantsGold: 15,
+      grantsItem: { matchMode: 'exact', itemId: 'wild-herb', label: 'Wild Herb', count: 1, consume: true },
+    });
+
+    const addedBeat = (await engine.callTool('add_scenario_beat', {
+      beatKind: 'objective',
+      order: 1,
+      title: 'Gather Herbs',
+      text: 'Bring wild herbs.',
+    })) as { nodeId: string };
+    await engine.callTool('update_node_component', {
+      nodeId: addedBeat.nodeId,
+      componentKind: 'scenarioBeat',
+      patch: { questId: 'q-herbs', questTitle: 'Herbal Remedy' },
+    });
+    expect(engine.projectStore.activeDoc.nodes[addedBeat.nodeId]?.components[0]).toMatchObject({
+      kind: 'scenarioBeat',
+      questId: 'q-herbs',
+      questTitle: 'Herbal Remedy',
+    });
+
+    const addedNpc = (await engine.callTool('add_npc', {
+      name: 'Merchant Guard',
+      t: [2, 0, 2],
+      lines: ['State your business.'],
+    })) as { nodeId: string };
+    await engine.callTool('update_node_component', {
+      nodeId: addedNpc.nodeId,
+      componentKind: 'npcProfile',
+      patch: {
+        dialogueNodes: [
+          {
+            id: 'start',
+            text: 'Pay, fight, or trade.',
+            choices: [
+              {
+                label: 'Bribe',
+                unlessBeatId: 'beat-bribed',
+                takeGold: 25,
+                whenItems: [{ matchMode: 'exact', itemId: 'wild-herb', count: 1 }],
+                takeItems: [{ matchMode: 'exact', itemId: 'wild-herb', count: 1, consume: true }],
+                spawnNodeId: 'guard-node',
+              },
+              { label: 'Shop', openShop: true },
+            ],
+          },
+        ],
+        shopProfile: {
+          shopName: 'Gate Supplies',
+          stock: [
+            {
+              id: 'potion',
+              name: 'Healing Potion',
+              priceGold: 20,
+              stockCount: 5,
+              itemSpec: { matchMode: 'exact', itemId: 'healing-potion', label: 'Healing Potion', count: 1, consume: false },
+            },
+          ],
+        },
+      },
+    });
+    const npcFlat = engine.projectStore.activeDoc.nodes[addedNpc.nodeId]?.components[0] as {
+      npcProfile?: { dialogueNodes?: Array<{ choices: Array<Record<string, unknown>> }>; shopProfile?: { shopName: string; stock: Array<Record<string, unknown>> } };
+    };
+    expect(npcFlat.npcProfile?.dialogueNodes?.[0]?.choices[0]).toMatchObject({
+      label: 'Bribe',
+      unlessBeatId: 'beat-bribed',
+      takeGold: 25,
+      spawnNodeId: 'guard-node',
+    });
+    expect(npcFlat.npcProfile?.shopProfile?.shopName).toBe('Gate Supplies');
+    expect(npcFlat.npcProfile?.shopProfile?.stock[0]).toMatchObject({ id: 'potion', priceGold: 20, stockCount: 5 });
+
+    await expect(engine.callTool('update_node_component', {
+      nodeId: addedNpc.nodeId,
+      componentKind: 'npcProfile',
+      patch: {
+        dialogueNodes: [{ id: 'bad', text: 'Oops', choices: [{ label: 'Bad', whenItems: 'not-an-array' }] }],
+      },
+    })).rejects.toThrow(/must be an array/);
   });
 });

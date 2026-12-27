@@ -27,7 +27,7 @@
   font-size: 14px;
   font-weight: 700;
   letter-spacing: -0.3px;
-  color: #E6E0D4;
+  color: var(--text);
   flex: none;
   background: transparent;
   border: 1px solid transparent;
@@ -104,9 +104,9 @@
 }
 
 .seg-group button.active {
-  background: #2A2723;
-  color: #E6E0D4;
-  border-color: #4B453D;
+  background: var(--panel-elev);
+  color: var(--text);
+  border-color: var(--line-strong);
 }
 
 .tb-text-action {
@@ -121,8 +121,8 @@
 }
 
 .tb-text-action:hover {
-  color: #E6E0D4;
-  background: #2A2723;
+  color: var(--text);
+  background: var(--panel-elev);
 }
 
 .tb-agent-btn {
@@ -137,13 +137,13 @@
 }
 
 .tb-agent-btn:hover {
-  color: #E6E0D4;
-  background: #2A2723;
+  color: var(--text);
+  background: var(--panel-elev);
 }
 
 .tb-agent-btn.is-live,
 .tb-agent-btn.teal-on {
-  color: #E6E0D4;
+  color: var(--text);
   border-color: var(--accent-border);
   background: var(--accent-soft);
 }
@@ -179,8 +179,8 @@
 
 .asset-toggle.is-arena2 {
   border-color: var(--line-strong);
-  color: #E6E0D4;
-  background: #191714;
+  color: var(--text);
+  background: var(--field);
 }
 
 .arena2-sq {
@@ -274,7 +274,7 @@
   position: absolute;
   right: 0;
   width: 248px;
-  background: #211F1C;
+  background: var(--panel-solid);
   border: 1px solid var(--line);
   border-radius: 2px;
   padding: 8px 10px;
@@ -554,8 +554,8 @@
 }
 
 .tb-stage-add:hover {
-  color: #E6E0D4;
-  background: #2A2723;
+  color: var(--text);
+  background: var(--panel-elev);
 }
 
 .tb-stage-name {
@@ -567,7 +567,7 @@
 .tb-stage-pill.active {
   border-color: var(--accent-border);
   background: var(--accent-soft);
-  color: #E6E0D4;
+  color: var(--text);
 }
 
 .stage-add-popover {
@@ -627,7 +627,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 6px 8px;
-  background: #151311;
+  background: var(--field);
   border: 1px solid var(--line);
   border-radius: 2px;
 }
@@ -682,12 +682,16 @@
   gap: 12px;
   max-width: min(760px, calc(100% - 32px));
   padding: 8px 10px 8px 12px;
-  background: #211F1C;
+  background: var(--panel-solid);
   border: 1px solid var(--line);
   border-radius: 2px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
   color: var(--text);
   font-size: 12px;
+}
+
+#stage-wrap.has-selection #arena2-onboarding-banner {
+  top: 52px;
 }
 
 #arena2-onboarding-banner[hidden] {
@@ -756,7 +760,7 @@
   align-items: center;
   gap: 8px;
   padding: 5px 8px;
-  background: #151311;
+  background: var(--field);
   border: 1px solid var(--line);
   border-radius: var(--radius);
 }
@@ -858,5 +862,69 @@
   .tb-stage-add {
     padding: 0 6px;
     font-size: 11px;
+  }
+}
+
+@media (max-width: 640px) {
+  #topbar {
+    gap: 3px 4px;
+    padding: 4px 6px;
+  }
+
+  .tb-sep {
+    display: none;
+  }
+
+  .tb-brand {
+    font-size: 12.5px;
+    padding: 2px 3px;
+  }
+
+  .tb-stage-switcher {
+    max-width: calc(100% - 92px);
+    min-width: 0;
+  }
+
+  .tb-stage-pill {
+    max-width: 112px;
+    height: 24px;
+    padding: 0 5px;
+    font-size: 10.5px;
+  }
+
+  .tb-stage-add {
+    height: 24px;
+    padding: 0 5px;
+    font-size: 10.5px;
+  }
+
+  .seg-group button,
+  .tb-text-action,
+  .tb-agent-btn,
+  .asset-toggle {
+    height: 24px;
+    padding: 0 5px;
+    font-size: 10.5px;
+  }
+
+  #export-target-btn {
+    height: 24px;
+    padding: 0 7px;
+    font-size: 11px;
+  }
+
+  .tp-btn {
+    height: 24px;
+    max-width: 128px;
+    font-size: 10.5px;
+  }
+
+  .tb-popover,
+  .overlay-popover,
+  .tp-popover,
+  .fork-add-popover {
+    min-width: 0;
+    width: min(320px, calc(100vw - 20px));
+    max-width: calc(100vw - 20px);
   }
 }

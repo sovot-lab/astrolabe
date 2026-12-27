@@ -21,6 +21,12 @@ function cloneZone(z: StageAmbientZone): StageAmbientZone {
     center: [...z.center] as Vec3,
     halfExtents: z.halfExtents ? ([...z.halfExtents] as Vec3) : undefined,
     fogOverride: z.fogOverride ? { ...z.fogOverride, color: [...z.fogOverride.color] as Vec3 } : undefined,
+    lightOverride: z.lightOverride
+      ? {
+          ...z.lightOverride,
+          ...(z.lightOverride.ambientColor ? { ambientColor: [...z.lightOverride.ambientColor] as Vec3 } : {}),
+        }
+      : undefined,
   };
 }
 
@@ -341,6 +347,65 @@ export function buildAmbientZonesSection(host: StudioPanelHost): HTMLElement {
 
     fogRow.append(fogModeWrap, fogDensityWrap, fogColorWrap);
     card.appendChild(fogRow);
+
+    const light = zone.lightOverride;
+    const lightRow = el('div', 'zone-fog-grid');
+    const ambScaleWrap = el('label', 'num-field');
+    ambScaleWrap.appendChild(el('span', undefined, 'Ambient'));
+    const ambScaleIn = document.createElement('input');
+    ambScaleIn.type = 'number';
+    ambScaleIn.className = 'zone-light-ambient-input';
+    ambScaleIn.min = '0';
+    ambScaleIn.max = '2';
+    ambScaleIn.step = '0.05';
+    ambScaleIn.value = String(Number((light?.ambientScale ?? 1).toFixed(2)));
+    bindNumberField(ambScaleIn, (parsed) => {
+      const nextA = Number(clampNum(parsed, 0, 2).toFixed(2));
+      patchZone(index, (cur) => ({
+        ...cur,
+        lightOverride: { ...(cur.lightOverride ?? {}), ambientScale: nextA },
+      }));
+      return nextA;
+    });
+    ambScaleWrap.appendChild(ambScaleIn);
+
+    const sunScaleWrap = el('label', 'num-field');
+    sunScaleWrap.appendChild(el('span', undefined, 'Sun'));
+    const sunScaleIn = document.createElement('input');
+    sunScaleIn.type = 'number';
+    sunScaleIn.className = 'zone-light-sun-input';
+    sunScaleIn.min = '0';
+    sunScaleIn.max = '2';
+    sunScaleIn.step = '0.05';
+    sunScaleIn.value = String(Number((light?.sunScale ?? 1).toFixed(2)));
+    bindNumberField(sunScaleIn, (parsed) => {
+      const nextS = Number(clampNum(parsed, 0, 2).toFixed(2));
+      patchZone(index, (cur) => ({
+        ...cur,
+        lightOverride: { ...(cur.lightOverride ?? {}), sunScale: nextS },
+      }));
+      return nextS;
+    });
+    sunScaleWrap.appendChild(sunScaleIn);
+
+    const tintWrap = el('label', 'num-field zone-fog-color-field');
+    tintWrap.appendChild(el('span', undefined, 'Tint'));
+    const tintIn = document.createElement('input');
+    tintIn.type = 'color';
+    tintIn.className = 'zone-light-tint-input';
+    tintIn.value = rgbToHex(light?.ambientColor ?? [0.08, 0.09, 0.12]);
+    tintIn.title = tintIn.value;
+    tintIn.onchange = () => {
+      tintIn.title = tintIn.value.toLowerCase();
+      patchZone(index, (cur) => ({
+        ...cur,
+        lightOverride: { ...(cur.lightOverride ?? {}), ambientColor: hexToRgb(tintIn.value, [0.08, 0.09, 0.12]) },
+      }));
+    };
+    tintWrap.appendChild(tintIn);
+
+    lightRow.append(ambScaleWrap, sunScaleWrap, tintWrap);
+    card.appendChild(lightRow);
 
     list.appendChild(card);
   });

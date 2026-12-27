@@ -339,6 +339,7 @@ export function locationJson(
   dungeon: ProjectDungeon,
   worldClimate: number = WorldClimate.Woodlands,
   idRange = 0,
+  exteriorBlocks?: { width: number; height: number; blockNames: string[] },
 ): BunnyfallLocationJson {
   const worldX = dungeon.pixelX * PIXEL_WORLD_UNITS + PIXEL_WORLD_UNITS / 2;
   const worldY = (499 - dungeon.pixelY) * PIXEL_WORLD_UNITS + PIXEL_WORLD_UNITS / 2;
@@ -395,10 +396,10 @@ export function locationJson(
         AnotherName: dungeon.name,
         MapId: dungeonPixelId(dungeon),
         LocationId: extLocId,
-        Width: 1,
-        Height: 1,
+        Width: exteriorBlocks ? exteriorBlocks.width : 1,
+        Height: exteriorBlocks ? exteriorBlocks.height : 1,
         PortTownAndUnknown: 0,
-        BlockNames: [dungeon.entrance],
+        BlockNames: exteriorBlocks ? exteriorBlocks.blockNames : [dungeon.entrance],
       },
     },
     Dungeon: {

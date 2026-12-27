@@ -12,6 +12,7 @@ export const DEFAULT_ENEMY_HP = 30;
 export const DEFAULT_ENEMY_SPEED = 2.2;
 export const DEFAULT_MELEE_DAMAGE = 8;
 export const AMBUSH_SPEED_MULTIPLIER = 1.15;
+export const RUSH_SPEED_MULTIPLIER = 1.35;
 export const MELEE_RANGE_M = 2.4;
 export const MELEE_STOP_DIST_M = 1.1;
 export const MELEE_COOLDOWN_SEC = 1.2;
@@ -65,10 +66,18 @@ export function inactiveEncounterIds(
   const out = new Set(killed);
   for (const node of Object.values(doc.nodes)) {
     for (const comp of node.components) {
-      if (comp.kind !== 'scriptRule') continue;
-      for (const act of comp.actions) {
-        if (act.type !== 'spawn' || !act.targetNodeId || spawned.has(act.targetNodeId)) continue;
-        if (doc.nodes[act.targetNodeId]?.components.some((c) => c.kind === 'encounter')) out.add(act.targetNodeId);
+      if (comp.kind === 'scriptRule') {
+        for (const act of comp.actions) {
+          if (act.type !== 'spawn' || !act.targetNodeId || spawned.has(act.targetNodeId)) continue;
+          if (doc.nodes[act.targetNodeId]?.components.some((c) => c.kind === 'encounter')) out.add(act.targetNodeId);
+        }
+      } else if (comp.kind === 'flat' && comp.npcProfile?.dialogueNodes) {
+        for (const dn of comp.npcProfile.dialogueNodes) {
+          for (const ch of dn.choices) {
+            if (!ch.spawnNodeId || spawned.has(ch.spawnNodeId)) continue;
+            if (doc.nodes[ch.spawnNodeId]?.components.some((c) => c.kind === 'encounter')) out.add(ch.spawnNodeId);
+          }
+        }
       }
     }
   }
@@ -95,9 +104,14 @@ export function revealSpawnedEncounters(doc: AstrolabeDocument, spawned: Readonl
   return view;
 }
 
-/** Returns the horizontal aggro radius in meters for an encounter behavior. */
-export function getAggroRadius(behavior?: EncounterComponent['behavior']): number {
+/** Returns the horizontal aggro radius in meters for an encounter behavior or explicit override. */
+export function getAggroRadius(behavior?: EncounterComponent['behavior'], aggroRadius?: number): number {
+  if (typeof aggroRadius === 'number' && Number.isFinite(aggroRadius) && aggroRadius > 0) {
+    return aggroRadius;
+  }
   switch (behavior) {
+    case 'rush':
+      return 64.0;
     case 'patrol':
       return 7.5;
     case 'ambush':
@@ -116,6 +130,7 @@ export function getEncounterMoveSpeed(enc: EncounterComponent): number {
     typeof enc.speed === 'number' && Number.isFinite(enc.speed) && enc.speed > 0
       ? enc.speed
       : DEFAULT_ENEMY_SPEED;
+  if (enc.behavior === 'rush') return base * RUSH_SPEED_MULTIPLIER;
   return enc.behavior === 'ambush' ? base * AMBUSH_SPEED_MULTIPLIER : base;
 }
 
@@ -187,7 +202,7 @@ export function stepEncounterCombat(
     const dyFoot = Math.abs(footY - curPos[1]);
     const dist = Math.hypot(dx, dz);
 
-    if (dist > getAggroRadius(enc.behavior) || dyFoot > COMBAT_VERTICAL_BAND_M) continue;
+    if (dist > getAggroRadius(enc.behavior, enc.aggroRadius) || dyFoot > COMBAT_VERTICAL_BAND_M) continue;
 
     let nextX = curPos[0];
     let nextZ = curPos[2];
@@ -305,7 +320,7 @@ export function computeCombatHudState(
     if (dyFoot > COMBAT_VERTICAL_BAND_M) continue;
 
     if (dist2D <= ATTACK_RANGE_M) canAttack = true;
-    if (dist2D <= getAggroRadius(enc.behavior) && dist2D < bestDist) {
+    if (dist2D <= getAggroRadius(enc.behavior, enc.aggroRadius) && dist2D < bestDist) {
       bestDist = dist2D;
       bestNode = node;
       bestEnc = enc;

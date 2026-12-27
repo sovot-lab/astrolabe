@@ -59,7 +59,7 @@ Every sidecar entry carries binding fields (`position`, `blockName`, `modelId`, 
 
 These exported values have no effect in the game:
 
-- **Encounters:** level tier, behavior, and custom tags.
+- **Encounters:** level tier, behavior, aggro radius, gold drops, and custom tags.
 - **NPCs:** height.
 - **Liquids:** damage element, texture flow, underwater fog color, and the swimmable setting.
 - **Ambient zones:** the blend band at the edge and the setting that keeps fog off the sky.

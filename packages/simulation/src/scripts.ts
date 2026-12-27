@@ -20,6 +20,7 @@ export interface ScriptExecutionContext extends ActionRuntime {
   collectedKeys: Set<string>;
   triggeredIds: Set<string>;
   spawnedNodeIds: Set<string>;
+  onNodeSpawned?: (nodeId: string) => void;
   completeBeat: (doc: AstrolabeDocument, beatId: string) => void;
   /** onTimer rules whose missing-item hint has been shown. */
   hintedTimerRules?: Set<string>;
@@ -103,6 +104,7 @@ function executeScriptRuleActions(
       ctx.unlockedNodeIds.add(targetId);
     } else if (act.type === 'spawn' && targetId) {
       ctx.spawnedNodeIds.add(targetId);
+      ctx.onNodeSpawned?.(targetId);
     } else if (act.type === 'grantItem' && act.itemSpec) {
       const created = createItemsFromSpec(act.itemSpec, `grant:${node.id}:${ci}:${ai}:${ctx.eventLog.length}`);
       (ctx.inventory ??= []).push(...created);

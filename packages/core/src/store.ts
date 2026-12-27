@@ -70,7 +70,43 @@ export function sanitizeNode(node: DocNode): DocNode {
         damageMin: dMin,
         damageMax: dMax,
         speed: c.speed !== undefined ? clamp(finiteOr(c.speed, 2.2), 0.2, 20) : undefined,
+        aggroRadius: c.aggroRadius !== undefined ? clamp(finiteOr(c.aggroRadius, 10), 1, 120) : undefined,
+        dropsGold: c.dropsGold !== undefined ? Math.max(0, Math.round(finiteOr(c.dropsGold, 0))) : undefined,
       };
+    }
+    if (c.kind === 'flat' && c.npcProfile) {
+      const prof = c.npcProfile;
+      const dialogueNodes = prof.dialogueNodes?.map((dn) => ({
+        ...dn,
+        choices: dn.choices.map((ch) => ({
+          ...ch,
+          ...(ch.grantGold !== undefined ? { grantGold: Math.max(0, Math.round(finiteOr(ch.grantGold, 0))) } : {}),
+          ...(ch.takeGold !== undefined ? { takeGold: Math.max(0, Math.round(finiteOr(ch.takeGold, 0))) } : {}),
+        })),
+      }));
+      const shopProfile = prof.shopProfile
+        ? {
+            ...prof.shopProfile,
+            stock: Array.isArray(prof.shopProfile.stock)
+              ? prof.shopProfile.stock.map((item) => ({
+                  ...item,
+                  priceGold: Math.max(0, Math.round(finiteOr(item.priceGold, 0))),
+                  ...(item.stockCount !== undefined ? { stockCount: Math.max(1, Math.round(finiteOr(item.stockCount, 1))) } : {}),
+                }))
+              : [],
+          }
+        : undefined;
+      return {
+        ...c,
+        npcProfile: {
+          ...prof,
+          ...(dialogueNodes !== undefined ? { dialogueNodes } : {}),
+          ...(shopProfile !== undefined ? { shopProfile } : {}),
+        },
+      };
+    }
+    if (c.kind === 'loot' && c.grantsGold !== undefined) {
+      return { ...c, grantsGold: Math.max(0, Math.round(finiteOr(c.grantsGold, 0))) };
     }
     if (c.kind === 'waypointPath') {
       const pts = Array.isArray(c.points) ? c.points.map((p) => sanitizeVec3(p, -10000, 10000, 0)) : [];

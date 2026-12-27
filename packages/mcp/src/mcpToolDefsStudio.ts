@@ -341,7 +341,7 @@ export const STUDIO_MCP_TOOL_DEFS: McpToolDef[] = [
         textureRecord: { type: 'number' },
         lightRadius: { type: 'number' },
         lightColor: { type: 'string' },
-        encounterBehavior: { type: 'string', enum: ['guard', 'patrol', 'ambush', 'boss'] },
+        encounterBehavior: { type: 'string', enum: ['guard', 'patrol', 'ambush', 'boss', 'rush'] },
         encounterLevelTier: { type: 'number' },
         soundRadius: { type: 'number' },
         soundVolume: { type: 'number' },

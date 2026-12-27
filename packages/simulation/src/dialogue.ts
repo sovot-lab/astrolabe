@@ -34,10 +34,15 @@ export interface DialogueEvalState {
   collectedKeys: ReadonlySet<string>;
   completedBeats: ReadonlySet<string>;
   inventory: readonly SimInventoryItem[];
+  playerGold?: number;
 }
 
 export interface DialogueEffectContext {
   elapsedSec: number;
+  playerGold?: number;
+  addGold?: (amount: number) => void;
+  spawnNode?: (nodeId: string) => void;
+  openShop?: (doc: AstrolabeDocument, npcNodeId: string) => boolean;
   collectedKeys: Set<string>;
   beatsFor: (doc: AstrolabeDocument) => ReadonlySet<string>;
   completeBeat: (doc: AstrolabeDocument, beatId: string) => void;
@@ -52,14 +57,26 @@ function checkChoiceAvailability(
   choice: NpcDialogueChoice,
   state: DialogueEvalState,
 ): { available: boolean; lockedReason?: string } {
+  if (choice.unlessBeatId && state.completedBeats.has(choice.unlessBeatId)) {
+    return { available: false, lockedReason: 'Already completed' };
+  }
   if (choice.whenKeyId && !state.collectedKeys.has(choice.whenKeyId)) {
     return { available: false, lockedReason: `Requires key '${choice.whenKeyId}'` };
   }
   if (choice.whenBeatId && !state.completedBeats.has(choice.whenBeatId)) {
     return { available: false, lockedReason: `Requires objective '${choice.whenBeatId}'` };
   }
-  for (const spec of [choice.whenItem, choice.takeItem]) {
-    if (spec && countMatchingItems(state.inventory, spec) < resolveItemRequirement(spec).count) {
+  if (choice.takeGold && choice.takeGold > 0 && (state.playerGold ?? 0) < choice.takeGold) {
+    return { available: false, lockedReason: `Needs ${choice.takeGold}g` };
+  }
+  const specs = [
+    ...(choice.whenItem ? [choice.whenItem] : []),
+    ...(choice.whenItems ?? []),
+    ...(choice.takeItem ? [choice.takeItem] : []),
+    ...(choice.takeItems ?? []),
+  ];
+  for (const spec of specs) {
+    if (countMatchingItems(state.inventory, spec) < resolveItemRequirement(spec).count) {
       return { available: false, lockedReason: `Needs ${describeItemRequirement(spec)}` };
     }
   }
@@ -133,6 +150,7 @@ export function applyDialogueChoice(
     collectedKeys: ctx.collectedKeys,
     completedBeats: ctx.beatsFor(doc),
     inventory: ctx.inventory,
+    playerGold: ctx.playerGold,
   });
   if (!status.available) {
     const hint = `${profile.name}: ${status.lockedReason ?? 'Option unavailable.'}`;
@@ -141,10 +159,15 @@ export function applyDialogueChoice(
   }
 
   const effects: string[] = [];
-  if (choice.takeItem) {
-    const res = consumeMatchingItems(ctx.inventory, choice.takeItem);
+  if (choice.takeGold && choice.takeGold > 0) {
+    ctx.addGold?.(-choice.takeGold);
+    effects.push(`gold:-${choice.takeGold}g`);
+  }
+  const toTake = [...(choice.takeItem ? [choice.takeItem] : []), ...(choice.takeItems ?? [])];
+  for (const spec of toTake) {
+    const res = consumeMatchingItems(ctx.inventory, spec);
     if (!res.ok) {
-      const hint = `${profile.name}: Needs ${describeItemRequirement(choice.takeItem)}.`;
+      const hint = `${profile.name}: Needs ${describeItemRequirement(spec)}.`;
       ctx.setMessage(hint, 4.0);
       return false;
     }
@@ -159,9 +182,17 @@ export function applyDialogueChoice(
     ctx.collectedKeys.add(choice.grantKeyId);
     effects.push(`key:${choice.grantKeyId}`);
   }
+  if (choice.grantGold && choice.grantGold > 0) {
+    ctx.addGold?.(choice.grantGold);
+    effects.push(`gold:+${choice.grantGold}g`);
+  }
   if (choice.completeBeatId) {
     ctx.completeBeat(doc, choice.completeBeatId);
     effects.push(`beat:${choice.completeBeatId}`);
+  }
+  if (choice.spawnNodeId) {
+    ctx.spawnNode?.(choice.spawnNodeId);
+    effects.push(`spawn:${choice.spawnNodeId}`);
   }
 
   const summary = effects.length > 0 ? `${choice.label} [${effects.join(', ')}]` : choice.label;
@@ -172,12 +203,19 @@ export function applyDialogueChoice(
     value: `choice:${summary}`,
   });
 
+  if (choice.openShop) {
+    ctx.activeDialogue = null;
+    ctx.openShop?.(doc, active.npcNodeId);
+    return true;
+  }
+
   const nextId = choice.nextNodeId?.trim();
   if (nextId && profile.dialogueNodes.some((n) => n.id === nextId)) {
     const nextState = buildActiveDialogueState(active.npcNodeId, profile, nextId, {
       collectedKeys: ctx.collectedKeys,
       completedBeats: ctx.beatsFor(doc),
       inventory: ctx.inventory,
+      playerGold: ctx.playerGold,
     });
     ctx.activeDialogue = nextState;
     if (nextState) {

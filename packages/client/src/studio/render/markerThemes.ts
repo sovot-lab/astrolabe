@@ -135,8 +135,8 @@ const HERALDIC_PALETTE: ViewportThemePalette = {
 
 const CORE4_PALETTE: ViewportThemePalette = {
   id: 'core4',
-  label: 'Core 4 (Direction 1)',
-  description: 'Strict four-color Direction 1 set matching the surrounding studio chrome.',
+  label: 'Core 4',
+  description: 'Four-color set matching the surrounding studio chrome.',
   markers: {
     spawn: pair(DIR1_VERDIGRIS_HEX, '#263830'),
     exit: pair(DIR1_RUST_HEX, '#3D231B'),

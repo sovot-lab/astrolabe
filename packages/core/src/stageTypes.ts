@@ -69,6 +69,15 @@ export interface StageFog {
   excludeSky: boolean;
 }
 
+export interface StageZoneLightOverride {
+  /** Ambient light multiplier (0 = pitch black, 1 = normal stage ambient). */
+  ambientScale?: number;
+  /** Directional sunlight multiplier (0 = blocked sun / indoor crypt, 1 = full sun). */
+  sunScale?: number;
+  /** Optional ambient color tint [r, g, b] in 0..1 when inside the zone. */
+  ambientColor?: Vec3;
+}
+
 export interface StageAmbientZone {
   key: string;
   shape: 'box' | 'sphere';
@@ -78,6 +87,7 @@ export interface StageAmbientZone {
   musicTrack?: string;
   ambientSound?: string;
   fogOverride?: StageFog;
+  lightOverride?: StageZoneLightOverride;
   /** Editor only: the blend band inside the outer edge, in meters. */
   falloffMeters?: number;
 }
